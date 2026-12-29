@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Share or import lists · Xfilter</title>
+<link rel="stylesheet" href="lists.css">
+<main>
+  <nav><h1>Xfilter lists</h1><a class="button" href="review.html">Review accounts</a></nav>
+
+  <section>
+    <h2>Share yours</h2>
+    <p id="counts"></p>
+    <label id="importedRow" hidden><input type="checkbox" id="includeImported"> Include accounts I imported</label>
+    <button id="download" class="primary">Download list</button>
+    <p id="missing" class="dim" hidden></p>
+    <p class="dim">The file has account names and IDs only: no posts, no history.</p>
+  </section>
+
+  <section>
+    <h2>Import a list</h2>
+    <div id="pick">
+      <p>Drop a list file anywhere on this page</p>
+      <button id="choose">Choose file</button>
+      <input type="file" id="file" accept=".json,application/json" aria-label="List file" hidden>
+    </div>
+    <p id="error" role="alert" hidden></p>
+    <div id="summary" role="region" aria-label="Import" tabindex="-1" hidden></div>
+  </section>
+</main>
+<div id="drop" aria-hidden="true">Drop to import</div>
+<script src="lists.js"></script>
+<script src="lists-page.js"></script>
+</html>

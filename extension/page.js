@@ -4,8 +4,8 @@
   let order = 0;
   const rules = globalThis.XfilterRules;
   let settings = null; // sent by store.js; nothing is collapsed until it arrives
-  const state = { bots: new Set(), never: new Set(), always: new Set(), answerers: new Set(), stories: [] };
-  const verdicts = new Map(); // context:id -> { why, handle }, so a post doesn't change while you read
+  const state = { ids: new Map(), names: new Map(), imported: new Set(), bots: new Set(), never: new Set(), always: new Set(), answerers: new Set(), stories: [] };
+  const verdicts = new Map(); // context:id -> { why, handle, id }, so a post doesn't change while you read
   const opened = new Set();
   const threads = new Map(); // thread id -> { root, replies: Map }
 
@@ -45,7 +45,7 @@
       views: Number(t.views?.count) || 0, likes: t.favorite_count, replies: t.reply_count,
       reposts: t.retweet_count, quotes: t.quote_count,
       author: {
-        handle: u.screen_name, name: u.name, bio: u.description || '', blue: !!u.is_blue_verified,
+        id: u.id_str ?? null, handle: u.screen_name, name: u.name, bio: u.description || '', blue: !!u.is_blue_verified,
         followers: u.followers_count, following: u.friends_count, posts: u.statuses_count,
         joined: new Date(u.created_at).toISOString(), i_follow: !!u.following, protected: !!u.protected,
       },
@@ -105,7 +105,7 @@
     const key = ctx + ':' + rec.id;
     if (!verdicts.has(key)) {
       const why = rules.judge(rec, kind, state);
-      verdicts.set(key, { why, handle: rec.author.handle.toLowerCase() });
+      verdicts.set(key, { why, handle: rec.author.handle.toLowerCase(), id: rec.author.id });
       if (!why && kind === 'post' && !rec.ad) addStory(rec);
     }
     return verdicts.get(key).why;
@@ -121,32 +121,55 @@
     b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); fn(); });
     return b;
   }
-  function choose(list, handle) {
-    const h = handle.toLowerCase();
-    state.never.delete(h); state.always.delete(h); state[list].add(h);
-    send({ list, handle: h });
-    forget([h]);
+  const LISTS = ['bots', 'never', 'always'];
+  // The user's own bot mark. Imported marks don't count: those can be overruled with one click.
+  const ownBot = rec => {
+    const h = rules.listed(state.bots, rec.author, state);
+    return h && !state.imported.has(h) ? h : null;
+  };
+
+  // Puts an account in one list, or in none, and tells store.js to save it.
+  function move(rec, list, saved) {
+    const h = rec.author.handle.toLowerCase(), id = rec.author.id;
+    const drop = [h];
+    for (const l of LISTS) {
+      const old = rules.listed(state[l], rec.author, state); // may be listed under an older name
+      if (old) drop.push(old);
+    }
+    for (const x of drop) {
+      for (const l of LISTS) state[l].delete(x);
+      state.imported.delete(x);
+    }
+    if (list) {
+      state[list].add(h);
+      state.ids.delete(h);
+      if (id) { state.ids.set(h, id); state.names.set(id, h); }
+    }
+    send({ move: { list, handle: h, id: id || null, drop, saved } });
+    forget(drop, id);
     scan();
-  }
-  // Re-judge only these accounts; everything else on screen stays as it is.
-  function forget(handles) {
-    for (const [k, v] of verdicts) if (handles.includes(v.handle)) verdicts.delete(k);
   }
 
-  // Marking saves the account's stats and this post for later analysis, and collapses the account.
-  function mark(rec, ctx, why) {
-    const h = rec.author.handle.toLowerCase();
-    state.bots.add(h); state.never.delete(h);
-    send({ mark: { handle: h, marked_at: new Date().toISOString(), context: ctx, rule_at_mark: why || null, post: rec } });
-    forget([h]);
-    scan();
+  // Accounts listed before permanent ids were saved get theirs the next time they appear.
+  function learn(rec) {
+    const h = rec.author.handle.toLowerCase(), id = rec.author.id;
+    if (!id || state.ids.has(h) || !LISTS.some(l => state[l].has(h))) return;
+    state.ids.set(h, id); state.names.set(id, h);
+    send({ learn: { handle: h, id } });
   }
-  function unmark(handle) {
-    const h = handle.toLowerCase();
-    state.bots.delete(h);
-    send({ unmark: h });
-    forget([h]);
-    scan();
+
+  // Re-judge only these accounts; everything else on screen stays as it is.
+  function forget(handles, ...ids) {
+    const hs = new Set(handles), is = new Set(ids.filter(Boolean));
+    for (const [k, v] of verdicts) if (hs.has(v.handle) || is.has(v.id)) verdicts.delete(k);
+  }
+
+  // The post and the rule that applied are saved with each choice, to show which rules get it wrong.
+  const detail = (rec, ctx, why) => ({ marked_at: new Date().toISOString(), context: ctx, rule_at_mark: why || null, post: rec });
+  const mark = (rec, ctx, why) => move(rec, 'bots', detail(rec, ctx, why));
+  const unmark = rec => move(rec, null);
+  function choose(list, rec, ctx, why) {
+    if (!ownBot(rec)) move(rec, list, detail(rec, ctx, why)); // your own bot mark is only removed with Unmark
   }
 
   // A robot icon at the end of X's own reply/repost/like row, matching its size and colour.
@@ -172,7 +195,7 @@
   }
 
   function paint(a, rec, why, key, ctx) {
-    const marked = !!rec && state.bots.has(rec.author.handle.toLowerCase());
+    const marked = !!rec && !!ownBot(rec);
     const mode = !why ? 'none' : opened.has(key) ? 'open' : 'closed';
     const sign = [key, mode, why, marked].join('|');
     const painted = !rec || (mode === 'none' || a.querySelector(':scope > .xfilter-bar'))
@@ -182,17 +205,17 @@
     a.dataset.xfilter = mode;
     a.querySelectorAll(':scope > .xfilter-bar, .xfilter-act').forEach(x => x.remove());
     if (!rec) return;
-    if (mode !== 'closed') addIcon(a, marked, () => marked ? unmark(rec.author.handle) : mark(rec, ctx, why));
+    if (mode !== 'closed') addIcon(a, marked, () => marked ? unmark(rec) : mark(rec, ctx, why));
     if (mode === 'none') return;
     const bar = document.createElement('div');
     bar.className = 'xfilter-bar';
     const text = document.createElement('span');
     text.textContent = `@${rec.author.handle} · ${why}`;
     bar.append(text);
-    if (marked) bar.append(button('Unmark bot', () => unmark(rec.author.handle)));
-    else bar.append(button('Mark bot', () => mark(rec, ctx, why)), state.always.has(rec.author.handle.toLowerCase())
-      ? button('Unhide account', () => choose('never', rec.author.handle))
-      : button('Never hide', () => choose('never', rec.author.handle)));
+    if (marked) bar.append(button('Unmark bot', () => unmark(rec)));
+    else bar.append(button('Mark bot', () => mark(rec, ctx, why)), rules.listed(state.always, rec.author, state)
+      ? button('Unhide account', () => choose('never', rec, ctx, why))
+      : button('Never hide', () => choose('never', rec, ctx, why)));
     // The whole line opens and closes the post, by click or keyboard.
     const toggle = e => {
       e.preventDefault(); e.stopPropagation();
@@ -218,6 +241,7 @@
       if (!rec) { if (a.dataset.xfilter) paint(a, null, null, ''); continue; }
       rec.ad = !a.querySelector('a[href*="/status/"] time');
       trackThread(rec, ctx);
+      if (settings) learn(rec);
       found.push([a, rec]);
     }
     const batch = [];
@@ -240,19 +264,26 @@
     const rec = a && readArticle(a);
     if (!rec) return;
     e.preventDefault(); e.stopPropagation();
-    choose('always', rec.author.handle);
+    const ctx = context();
+    choose('always', rec, ctx, verdicts.get(ctx + ':' + rec.id)?.why);
   }, true);
 
   window.addEventListener('message', e => {
     if (e.source !== window || e.origin !== location.origin || e.data?.xfilter !== 'store') return;
     const d = e.data;
-    const before = [...state.never, ...state.always, ...state.bots], after = [...d.never, ...d.always, ...d.bots];
-    const changed = [...before, ...after].filter(h => state.never.has(h) !== d.never.includes(h) || state.always.has(h) !== d.always.includes(h) || state.bots.has(h) !== d.bots.includes(h));
+    const lists = { bots: new Set(d.bots), never: new Set(d.never), always: new Set(d.always) };
+    const changed = LISTS.flatMap(l => [
+      ...[...state[l]].filter(h => !lists[l].has(h)), ...[...lists[l]].filter(h => !state[l].has(h)),
+    ]);
+    const oldIds = changed.map(h => state.ids.get(h));
     settings = d.settings;
-    state.never = new Set(d.never); state.always = new Set(d.always); state.bots = new Set(d.bots);
+    Object.assign(state, lists);
+    state.imported = new Set(d.imported);
+    state.ids = new Map(d.ids);
+    state.names = new Map(d.ids.map(([h, id]) => [id, h]));
     for (const h of d.answerers) state.answerers.add(h);
     for (const r of d.stories || []) addStory(r);
-    forget(changed);
+    forget(changed, ...oldIds, ...changed.map(h => state.ids.get(h)));
     scan();
   });
 

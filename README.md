@@ -32,10 +32,45 @@ Accounts you follow, the Following tab and lists are left alone, unless you mark
 ## Use
 
 - **Click a grey line** to open or close the post.
-- **Robot icon** under a post: mark the account as a bot and collapse it.
-- **Never hide** (point at a grey line): always show that account.
-- **Alt+click** a post: always hide its author.
-- **Popup:** switch feed or reply collapsing on and off, pause recording, and export your data.
+- **Robot icon** under a post: mark the account as a bot. Everything from it is collapsed.
+- **Never hide** (point at a grey line): always show that account, whatever the rules say.
+- **Alt+click** a post: always hide its author, without calling it a bot.
+- **Popup:** switch feed or reply collapsing on and off, see how many accounts are in each list, pause recording, and export your data.
+
+An account is in one list at a time, and your own choices beat the automatic rules. Nothing is blocked or reported on X.
+
+## Review accounts
+
+Click **Review accounts** in the popup, or any of the four counts, to open the full list.
+
+<img src="docs/review.png" width="700" alt="The review page: twelve marked accounts with their posts, three of them selected">
+
+Each account shows the post you marked and its stats. You can search, sort, show only imported accounts, and select many at once (Shift+click selects a range) to move or remove them together. The last action can be undone.
+
+**Export for analysis** on that page saves one line per account: its list, the post you chose it from, the rule that applied at the time, and everything recorded from it. It includes what you saw and when, so don't share it.
+
+## Share lists
+
+Open the popup and click **Share or import a list**.
+
+- **Share:** click **Download list** and send the file to anyone. It holds account names and X's permanent account IDs, and nothing about what you saw. Accounts you hid with Alt+click are left out, because that's taste, not a claim that they're bots.
+- **Import:** drop someone's file anywhere on the page. If it disagrees with your own list, keep yours, use the file's, or decide one by one. You can undo an import.
+
+<img src="docs/import.png" width="460" alt="The share and import page after dropping a file that disagrees on one account">
+
+```json
+{
+  "format": "xfilter-list",
+  "version": 1,
+  "exported": "2026-12-29",
+  "blocked": [{ "id": "1234567890", "handle": "example_account" }],
+  "not_bots": [{ "id": "9876543210", "handle": "another_example" }]
+}
+```
+
+`not_bots` is your Never hide list. Accounts are matched by ID, so a renamed account stays on the list, and someone new who takes the old name isn't affected. An imported list never hides an account you follow, and one click on **Never hide** overrules it.
+
+A shared list names real people, and it will sometimes be wrong. Only list accounts you're confident about, and take someone off if they ask and you agree.
 
 | Click a line to open it | Replies | Popup |
 |---|---|---|
@@ -43,9 +78,9 @@ Accounts you follow, the Following tab and lists are left alone, unless you mark
 
 ## Privacy
 
-The extension records the posts you scroll past on the home feed and on post pages, so the rules can be tested and improved. This stays in Chrome's local storage on your computer. The extension makes no network requests. Direct messages and protected accounts are not recorded. You can pause recording, export or delete the recorded posts from the popup.
+The extension records the posts you scroll past on the home feed and on post pages, so the rules can be tested and improved. It also saves the permanent account IDs of accounts on your lists. All of this stays in Chrome's local storage on your computer. The extension makes no network requests. Direct messages and protected accounts are not recorded. You can pause recording, export or delete the recorded posts from the popup.
 
-Exports contain other people's posts, so think before sharing them.
+Exports of recorded posts and **Export for analysis** contain other people's posts and your viewing history, so keep them to yourself.
 
 ## Limits
 
@@ -61,6 +96,8 @@ npm install
 npx playwright install chromium
 npm test
 ```
+
+The background script (`extension/background.js`) is the only part that changes account lists.
 
 The tests load the extension in Chromium against a fake X page and never contact the real site. Set `CHROMIUM_PATH` to use a Chromium you already have.
 

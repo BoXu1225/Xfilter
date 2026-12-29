@@ -34,14 +34,29 @@ globalThis.XfilterRules = (() => {
     return top.length >= 5 && top.filter(r => answered.has(r.id)).length / top.length >= 0.8;
   }
 
+  // Finds an account in one of the user's lists. X's permanent id wins over the name: a renamed account
+  // is still found, and a new person who took an old name is not. Returns the listed name, or null.
+  function listed(set, author, state) {
+    const h = author.handle.toLowerCase(), id = author.id;
+    if (id) {
+      const old = state.names.get(id);
+      if (old && set.has(old)) return old;
+    }
+    if (!set.has(h)) return null;
+    const known = state.ids.get(h);
+    return known && id && known !== id ? null : h;
+  }
+
   // Returns a short reason to collapse, or null to leave alone.
-  // state: { bots:Set, never:Set, always:Set, answerers:Set, stories:[{id, handle, followers, print}] }
+  // state: { ids:Map(name->id), names:Map(id->name), imported:Set, bots:Set, never:Set, always:Set, answerers:Set, stories:[{id, handle, followers, print}] }
   function judge(rec, kind, state) {
     const a = rec.author, h = a.handle.toLowerCase();
-    if (state.bots.has(h)) return 'you marked this as a bot';
+    const bot = listed(state.bots, a, state);
+    if (bot && !state.imported.has(bot)) return 'you marked this as a bot';
+    if (listed(state.always, a, state)) return 'you hid this account';
+    if (listed(state.never, a, state)) return null;
+    if (bot && a.i_follow === false) return 'on a list you imported'; // someone else's list never hides who you follow
     if (rec.source !== 'react' || rec.ad) return null;
-    if (state.never.has(h)) return null;
-    if (state.always.has(h)) return 'you hid this account';
     if (a.i_follow) return null;
     if (followBack(a)) return `follows ${a.following.toLocaleString('en')} / followed by ${a.followers.toLocaleString('en')}`;
     if (state.answerers.has(h)) return 'replies to almost everyone';
@@ -56,5 +71,5 @@ globalThis.XfilterRules = (() => {
     return same ? `same story as @${same.handle}` : null;
   }
 
-  return { plain, followBack, fingerprint, similarity, answersEveryone, judge };
+  return { plain, followBack, fingerprint, similarity, answersEveryone, listed, judge };
 })();

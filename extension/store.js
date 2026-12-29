@@ -2,14 +2,17 @@
 // One storage key per record, so several X tabs can save at once without overwriting each other.
 const DEFAULTS = { settings: { feed: true, replies: true }, never: [], always: [] };
 const MEMORY_DAYS = 14;
-const isHandle = h => typeof h === 'string' && /^\w{1,20}$/.test(h);
 
 async function push(withStories) {
   if (!chrome.runtime?.id) return;
   const all = await chrome.storage.local.get(null);
-  const msg = { xfilter: 'store', ...DEFAULTS, answerers: Object.keys(all.answerers || {}),
-    bots: Object.keys(all).filter(k => k.startsWith('m:')).map(k => k.slice(2)) };
+  const msg = { xfilter: 'store', ...DEFAULTS, answerers: Object.keys(all.answerers || {}) };
   for (const k of Object.keys(DEFAULTS)) if (all[k]) msg[k] = all[k];
+  const marks = Object.entries(all).filter(([k]) => k.startsWith('m:'));
+  msg.bots = marks.map(([k]) => k.slice(2));
+  msg.imported = marks.filter(([, m]) => m.context === 'import').map(([k]) => k.slice(2));
+  const ids = new Map(Object.entries(all.ids || {}));
+  msg.ids = [...msg.bots, ...msg.never, ...msg.always].filter(h => ids.has(h)).map(h => [h, ids.get(h)]);
   if (withStories) {
     const since = new Date(Date.now() - MEMORY_DAYS * 864e5).toISOString();
     msg.stories = Object.entries(all)
@@ -23,21 +26,8 @@ async function push(withStories) {
 let queue = Promise.resolve();
 async function handle(d) {
   if (d.hello) return push(true);
-  if (typeof d.answerer === 'string') {
-    const { answerers = {} } = await chrome.storage.local.get('answerers');
-    return chrome.storage.local.set({ answerers: { ...answerers, [d.answerer]: new Date().toISOString() } });
-  }
-  if ((d.list === 'never' || d.list === 'always') && isHandle(d.handle)) {
-    const s = await chrome.storage.local.get({ never: [], always: [] });
-    const out = { never: s.never.filter(h => h !== d.handle), always: s.always.filter(h => h !== d.handle) };
-    out[d.list].push(d.handle);
-    return chrome.storage.local.set(out);
-  }
-  if (isHandle(d.mark?.handle)) {
-    const { never = [] } = await chrome.storage.local.get('never');
-    return chrome.storage.local.set({ ['m:' + d.mark.handle]: d.mark, never: never.filter(h => h !== d.mark.handle) });
-  }
-  if (isHandle(d.unmark)) return chrome.storage.local.remove('m:' + d.unmark);
+  // Changes to the account lists go through background.js, which does them one at a time.
+  for (const what of ['move', 'learn', 'answerer']) if (d[what]) return chrome.runtime.sendMessage({ do: what, with: d[what] });
   if (Array.isArray(d.batch)) {
     if ((await chrome.storage.local.get('paused')).paused) return;
     const items = {};

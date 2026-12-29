@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Review accounts · Xfilter</title>
+<link rel="stylesheet" href="lists.css">
+<link rel="stylesheet" href="review.css">
+<main class="wide">
+  <nav><h1>Accounts</h1><span><button id="exportAccounts" title="Includes what you saw and when, so keep it to yourself">Export for analysis</button> <a class="button" href="lists.html">Share or import a list</a></span></nav>
+  <header id="bar">
+    <div id="tabs" role="tablist"></div>
+    <div class="line" id="filters">
+      <input id="search" type="search" placeholder="Search name, bio, post or reason" aria-label="Search">
+      <select id="from" aria-label="Show"><option value="">Mine and imported</option><option value="mine">Mine only</option><option value="imported">Imported only</option></select>
+      <select id="sort" aria-label="Sort by">
+        <option value="new">Newest first</option><option value="old">Oldest first</option><option value="followers">Most followers</option>
+        <option value="follows">Follows the most</option><option value="seen">Seen most often</option><option value="name">Name</option>
+      </select>
+    </div>
+    <div class="line" id="bulk">
+      <label><input type="checkbox" id="all"> <span id="picked"></span></label>
+      <span id="actions"></span>
+    </div>
+  </header>
+  <div class="line top"><p id="hint" class="dim"></p>
+    <form id="add"><input id="handle" placeholder="Add @account" aria-label="Account to add to this list" autocomplete="off" spellcheck="false"><button>Add</button></form></div>
+  <ul id="list"></ul>
+  <p id="empty" class="dim" hidden></p>
+  <div id="end"></div>
+</main>
+<div id="toast" role="status" hidden><span></span><button id="undo">Undo</button></div>
+<script src="lists.js"></script>
+<script src="review.js"></script>
+</html>

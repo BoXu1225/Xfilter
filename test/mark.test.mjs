@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { start } from './fixture.mjs';
 
-const { ctx, page, go, popup, modes, errors } = await start();
+const { ctx, page, go, popup, review, modes, errors } = await start();
 try {
   await go('/home?filter');
   const art = n => page.locator('article', { has: page.locator(`text="text ${n}"`) });
@@ -22,13 +22,15 @@ try {
   await page.waitForTimeout(300);
 
   const pop = await popup();
-  assert.equal(await pop.textContent('#bots'), '2');
+  assert.equal(await pop.textContent('[data-label=bot] b'), '2');
   await pop.click('#clear'); await pop.click('#clear'); await pop.waitForTimeout(200);
-  assert.equal(await pop.textContent('#bots'), '2', 'deleting recorded posts keeps marks');
+  assert.equal(await pop.textContent('[data-label=bot] b'), '2', 'deleting recorded posts keeps marks');
   await page.bringToFront(); await go('/home?filter'); await pop.bringToFront();
-  const [dl] = await Promise.all([pop.waitForEvent('download'), pop.click('#exportBots')]);
+  const tab = await review('bot');
+  const [dl] = await Promise.all([tab.waitForEvent('download'), tab.click('#exportAccounts')]);
   const rows = readFileSync(await dl.path(), 'utf8').trim().split('\n').map(l => JSON.parse(l));
-  assert.deepEqual(rows.map(r => r.handle), ['bignews', 'farmer']);
+  assert.deepEqual(rows.filter(r => r.label === 'bot').map(r => r.handle).sort(), ['bignews', 'farmer']);
+  rows.sort((a, b) => a.handle.localeCompare(b.handle));
   assert.equal(rows[0].post.author.followers, 900000); assert.equal(rows[0].rule_at_mark, null);
   assert.match(rows[1].rule_at_mark, /^follows 5,100/); assert.ok(rows[1].recorded.length >= 1);
   assert.deepEqual(errors, []);

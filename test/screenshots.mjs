@@ -58,8 +58,35 @@ try {
   await pop.bringToFront(); await pop.check('#feed'); await page.bringToFront(); await shot('after.png', '/home');
   await page.locator('.xfilter-bar').first().click(); await page.waitForTimeout(200); await shot('open.png');
   await shot('replies.png', '/example/status/9000');
+  await page.goto('https://x.com/home'); await page.waitForTimeout(1200);
+  await page.locator('.xfilter-bar').first().hover(); await page.getByText('Mark bot').first().click(); await page.waitForTimeout(300);
   await pop.bringToFront(); await pop.reload(); await pop.waitForTimeout(300);
-  await pop.setViewportSize({ width: 278, height: 620 });
-  const ph = await pop.evaluate(() => Math.ceil(document.body.getBoundingClientRect().bottom + 14));
-  await pop.screenshot({ path: join(out, 'popup.png'), clip: { x: 0, y: 0, width: 278, height: ph } });
+  await pop.setViewportSize({ width: 340, height: 700 });
+  const ph = await pop.evaluate(() => Math.ceil(document.body.getBoundingClientRect().bottom));
+await pop.setViewportSize({ width: 340, height: ph }); await pop.waitForTimeout(500);
+  await pop.screenshot({ path: join(out, 'popup.png') });
+  const tab = await ctx.newPage(); await tab.setViewportSize({ width: 620, height: 800 });
+  await tab.goto(`chrome-extension://${id}/lists.html`);
+  const entry = (handle, n) => ({ id: String(n), handle });
+  const file = { format: 'xfilter-list', version: 1, exported: '2026-12-29',
+    blocked: Array.from({ length: 48 }, (_, i) => entry('example_farm_no_' + i, 100 + i)), not_bots: [entry('example_growth_daily', null), entry('example_city_desk_news', 7)] };
+  await tab.setInputFiles('#file', { name: 'friends-list.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file).replace('"null"', 'null')) });
+  await tab.locator('#useFile').waitFor();
+  const th = await tab.evaluate(() => Math.ceil(document.querySelector('#summary').getBoundingClientRect().bottom + 20));
+  await tab.screenshot({ path: join(out, 'import.png'), clip: { x: 0, y: 0, width: 620, height: Math.min(th, 800) } });
+  // A longer made-up list for the review page.
+  const texts = ['🤯 This changes EVERYTHING. 7 AI tools that feel illegal to know. Bookmark this before it disappears!', 'Charging habits are not about batteries. They are about discipline. Great insight!',
+    '🚨 BREAKING: a new model just dropped and nobody is talking about it. Here is why it matters 👇', 'Nobody tells you this, but the real skill in 2027 is asking better questions.',
+    'I replaced my whole morning routine with one prompt. The results shocked me.', 'It is not the tools they fear. It is the people who know how to use them.'];
+  const names = ['growth_daily', 'winning_mind', 'ai_newsroom', 'prompt_guru', 'futureworks', 'hustle_talk', 'tech_insides', 'daily_wise', 'viral_posts', 'smart_money', 'code_secret', 'startup_tip'];
+  await tab.evaluate(async ({ texts, names }) => {
+    await chrome.storage.local.clear();
+    await chrome.storage.local.set({ never: ['example_mira_codes', 'example_lena_volts'], always: ['example_sports_day'], ...Object.fromEntries(names.map((n, i) => ['m:example_' + n, {
+      handle: 'example_' + n, marked_at: `2026-12-${28 - i}T10:00:00.000Z`, context: i % 5 === 3 ? 'import' : 'home:foryou', rule_at_mark: null, ...(i % 5 === 3 ? { list: 'friends-list.json' } : {}),
+      post: { id: '1', text: texts[i % texts.length], author: { id: String(i), handle: 'example_' + n, name: n, bio: '', followers: 9400 - i * 517, following: 8900 - i * 480, posts: 41000 + i * 9000, joined: '2025-06-01T00:00:00.000Z' } } }])) });
+  }, { texts, names });
+  await tab.setViewportSize({ width: 900, height: 700 });
+  await tab.goto(`chrome-extension://${id}/review.html`); await tab.waitForSelector('#list li');
+  await tab.locator('#list input').nth(1).click(); await tab.locator('#list input').nth(3).click({ modifiers: ['Shift'] }); await tab.mouse.move(5, 5);
+  await tab.screenshot({ path: join(out, 'review.png') });
 } finally { await ctx.close(); }

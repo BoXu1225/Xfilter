@@ -1,0 +1,32 @@
+main.wide { max-width: 860px; }
+nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+#bar { position: sticky; top: 0; z-index: 2; background: Canvas; padding: 10px 0; border-bottom: 1px solid var(--line); }
+#tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+#tabs button { padding: 6px 4px; }
+#tabs button[aria-selected="true"] { border-color: var(--blue); color: var(--blue); font-weight: 600; }
+.line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; min-height: 32px; }
+input[type="search"] { flex: 1 1 220px; min-width: 0; }
+input:not([type="checkbox"]), select { font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: Field; color: inherit; }
+#bulk { justify-content: space-between; }
+#actions { display: flex; gap: 6px; }
+#actions button, #list button { padding: 4px 10px; font-size: 13px; }
+#list { margin: 0; padding: 0; list-style: none; }
+#list li { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 4px 10px; align-items: start; padding: 8px 6px; border-bottom: 1px solid var(--line); }
+#list li:hover { background: #71767b0d; }
+#list li.on { background: #1d9bf01a; }
+#list input { margin: 3px 0 0; width: 15px; height: 15px; }
+#list a { color: inherit; font-weight: 600; text-decoration: none; }
+#list a:hover { text-decoration: underline; }
+.info { margin-left: 6px; }
+.post { margin: 2px 0 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.row-actions { display: flex; gap: 4px; }
+.row-actions button { border-color: transparent; color: var(--dim); }
+.row-actions button:hover { border-color: var(--line); color: inherit; }
+#add { display: flex; gap: 6px; }
+#handle { width: 160px; flex: none; }
+.top { justify-content: space-between; margin: 8px 0; }
+.top p { margin: 0; }
+.top button, nav button, a.button { font-size: 13px; padding: 5px 12px; }
+#handle { padding: 5px 10px; font-size: 13px; }
+#toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; padding: 8px 8px 8px 16px; border-radius: 10px; background: #0f1419; color: #fff; box-shadow: 0 4px 20px #0006; z-index: 3; }
+#toast button { border-color: #fff5; padding: 4px 12px; }

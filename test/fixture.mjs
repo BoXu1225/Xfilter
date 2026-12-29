@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 
 const ext = resolve(import.meta.dirname, '../extension');
 const html = `<!doctype html><div role="tablist"><a role="tab" aria-selected="true">For you</a><a role="tab" aria-selected="false">Following</a></div><main></main><script>
-const user = (n, o={}) => ({screen_name:n,name:n,description:'bio',followers_count:5,friends_count:6,statuses_count:700,created_at:'Wed Jan 01 00:00:00 +0000 2025',is_blue_verified:true,following:false,protected:false,...o});
+const user = (n, o={}) => ({id_str:'77'+[...n].reduce((x,c)=>(x*31+c.charCodeAt(0))%1e9,7),screen_name:n,name:n,description:'bio',followers_count:5,friends_count:6,statuses_count:700,created_at:'Wed Jan 01 00:00:00 +0000 2025',is_blue_verified:true,following:false,protected:false,...o});
 function add(id, handle, o={}) {
   const a = document.createElement('article'); a.dataset.testid='tweet'; a.style.cssText='display:flex;flex-direction:row;padding:0 16px;box-sizing:border-box;width:600px;border-bottom:1px solid #ddd';
   a.innerHTML = '<div class="body" style="flex:1 1 auto;display:flex;gap:8px;padding:12px 0 0;height:'+(o.h||288)+'px;font:15px system-ui"><div style="flex:none;width:40px;height:40px;border-radius:50%;background:#9bd"></div><div><b>'+handle+'</b> '+(o.ad?'':'<a href="/'+handle+'/status/'+id+'"><time datetime="2026-12-29T10:00:00.000Z">1h</time></a>')+'<div data-testid="tweetText">text '+id+'</div><p>'+(o.text||'')+'</p><div role="group" style="display:flex;color:rgb(83,100,113)"><button data-testid="reply" style="color:inherit"><svg width="19" height="19"></svg></button></div></div></div>';
@@ -48,5 +48,11 @@ export async function start() {
     return pop;
   };
   const modes = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('article')].map(a => [a.querySelector('[data-testid=tweetText]').textContent.slice(5), a.dataset.xfilter + (a.querySelector('.xfilter-bar span')?.textContent.replace(/.* · /, ':') || '')])));
-  return { ctx, page, go, popup, modes, errors };
+  const review = async label => {
+    const pop = await popup();
+    const [tab] = await Promise.all([ctx.waitForEvent('page'), pop.click(`[data-label=${label}]`)]);
+    tab.on('pageerror', e => errors.push(e.message));
+    await tab.waitForSelector('#tabs button'); return tab;
+  };
+  return { ctx, page, go, popup, review, modes, errors };
 }
