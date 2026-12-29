@@ -1,7 +1,8 @@
 // The share/import tab. The list logic is in lists.js; this file only shows it and saves the result.
 const $ = id => document.getElementById(id);
 const store = chrome.storage.local;
-const NAMES = { bot: 'Bot', hidden: 'Hidden', never_hide: 'Not a bot' };
+const NAMES = { bot: 'Red card', hidden: 'Hidden', never_hide: 'Never hide' };
+const split = (red, never) => `${red.toLocaleString('en')} red card${red === 1 ? '' : 's'}, ${never.toLocaleString('en')} never hide`;
 const number = n => n.toLocaleString('en');
 const accounts = n => `${number(n)} account${n === 1 ? '' : 's'}`;
 const today = () => new Date().toISOString().slice(0, 10);
@@ -43,7 +44,7 @@ async function renderShare() {
   const everything = XfilterLists.buildFile(all, { includeImported: true, today: today() });
   const size = ({ file }) => file.blocked.length + file.not_bots.length;
   const { file, missingIds } = $('includeImported').checked ? everything : mine;
-  $('counts').textContent = `${number(file.blocked.length)} blocked, ${number(file.not_bots.length)} not bots`;
+  $('counts').textContent = split(file.blocked.length, file.not_bots.length);
   $('importedRow').hidden = size(everything) === size(mine);
   $('download').disabled = !size({ file });
   $('missing').hidden = !missingIds;
@@ -84,10 +85,10 @@ async function openFile(file, note = '') {
 }
 
 function summaryLines({ note, parsed, comparison: { add, same, conflicts, skipped, learned } }) {
-  const bots = add.filter(a => a.label === 'bot').length;
+  const red = add.filter(a => a.label === 'bot').length;
   return [
     note,
-    add.length ? `${accounts(add.length)} to add: ${number(bots)} blocked, ${number(add.length - bots)} not bots` : 'No new accounts to add',
+    add.length ? `${accounts(add.length)} to add: ${split(red, add.length - red)}` : 'No new accounts to add',
     same && `${number(same)} already in yours`,
     learned.length && `${number(learned.length)} of yours will get their permanent ID`,
     skipped && `${number(skipped)} left out: the name now seems to belong to someone else`,

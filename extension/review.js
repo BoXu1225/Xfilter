@@ -3,10 +3,10 @@ const $ = id => document.getElementById(id);
 const store = chrome.storage.local;
 const n = x => x.toLocaleString('en');
 const LISTS = {
-  bot: { tab: 'Bots', key: 'bots', act: 'Bot', done: 'marked as bots', hint: 'Marked with the robot icon. Always collapsed.' },
+  bot: { tab: 'Red cards', key: 'bots', act: 'Red card', done: 'given a red card', hint: 'You gave these accounts a red card. Everything from them is collapsed.' },
+  cards: { tab: 'Yellow/green', hint: 'A yellow card collapses one post. 3 yellows make a red card: the whole account is collapsed. 3 greens: never hidden.' },
   hidden: { tab: 'Hidden', key: 'always', act: 'Hide', done: 'hidden', hint: 'Hidden with Alt+click. Always collapsed, never shared.' },
   never_hide: { tab: 'Never hide', key: 'never', act: 'Never hide', done: 'moved to Never hide', hint: 'Always shown, whatever the rules say.' },
-  cards: { tab: 'Cards', hint: 'A yellow card collapses one post. 3 yellows make a red card: the whole account is collapsed. 3 greens: never hidden.' },
   replies_to_everyone: { tab: 'Auto', hint: 'Found automatically: they reply to almost everyone. Collapsed until you decide otherwise.' },
 };
 const PAGE = 100;
@@ -30,7 +30,7 @@ function describe(a) {
   if (a.cards) {
     const { yellow, green, seen, standing } = a.cards;
     bits.push(`🟨 ${yellow} 🟩 ${green} in ${n(seen)} post${seen === 1 ? '' : 's'}`);
-    if (standing === 'red') bits.push(who?.i_follow ? 'red card, but you follow them, so still shown' : 'red card');
+    if (standing === 'red') bits.push(who?.i_follow ? 'red card from yellows, but you follow them, so still shown' : 'red card from yellows');
     if (standing === 'trusted') bits.push('trusted: never hidden');
   }
   if (who?.followers != null) {
@@ -147,7 +147,7 @@ async function move(handles, label) {
     const clearCards = !label && current === 'cards';
     undoData = await ask('moveMany', { list: label && LISTS[label].key, handles, clearCards });
     const what = handles.length === 1 ? '@' + handles[0] : `${n(handles.length)} accounts`;
-    toast(`${what} ${label ? LISTS[label].done.replace(/bots$/, handles.length === 1 ? 'a bot' : 'bots') : clearCards ? 'cleared of cards' : 'removed'}`, true);
+    toast(`${what} ${label ? LISTS[label].done : clearCards ? 'cleared of cards' : 'removed'}`, true);
     for (const h of handles) selected.delete(h);
     await load();
   } catch { toast('Something went wrong. Nothing was changed.'); } finally { busy = false; }

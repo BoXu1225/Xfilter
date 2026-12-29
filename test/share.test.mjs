@@ -29,7 +29,7 @@ try {
 
   // Ben has marked @farmer as a bot, so the file disagrees with him.
   await ben.go('/home?filter');
-  await art(ben, 101).locator('.xfilter-bar').hover(); await art(ben, 101).getByText('Mark bot').click();
+  await art(ben, 101).locator('.xfilter-bar').hover(); await art(ben, 101).getByRole('button', { name: 'Red card', exact: true }).click();
   await ben.page.waitForTimeout(400);
   const bTab = await lists(ben);
   await bTab.setInputFiles('#file', { name: 'ann.json', mimeType: 'application/json', buffer: Buffer.from(text) });

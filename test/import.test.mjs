@@ -67,7 +67,7 @@ try {
     { lit: true, stopped: true, stillLit: false });
   await visible('#import');
   assert.match(await summary(), /clean\.json/); assert.match(await summary(), /2 files/);
-  assert.match(await summary(), /2 accounts to add: 1 blocked, 1 not bots/);
+  assert.match(await summary(), /2 accounts to add: 1 red card, 1 never hide/);
   assert.equal(await tab.locator('#keepMine').count(), 0);
   assert.deepEqual(await stored(), before, 'nothing is saved before Import');
   await tab.click('#import'); await result(/2 accounts added/);

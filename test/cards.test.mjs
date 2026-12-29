@@ -41,7 +41,7 @@ try {
   if (process.env.SHOT) await pop.screenshot({ path: process.env.SHOT.replace('.png', '-pop.png'), clip: { x: 0, y: 0, width: 340, height: 420 } });
   const tab = await review('cards');
   const row = h => tab.locator(`[data-handle=${h}]`);
-  assert.match(await row('hollow').textContent(), /🟨 3 🟩 0 in \d posts · red card/);
+  assert.match(await row('hollow').textContent(), /🟨 3 🟩 0 in \d posts · red card from yellows/);
   assert.match(await row('gem').textContent(), /trusted: never hidden/); assert.match(await row('friend').textContent(), /still shown/);
   const shared = await tab.evaluate(async () => XfilterLists.buildFile(await chrome.storage.local.get(null)).file);
   assert.deepEqual([shared.blocked, shared.not_bots], [[], []]);
@@ -49,9 +49,9 @@ try {
   await row('hollow').getByText('Clear cards').click(); await row('hollow').waitFor({ state: 'detached' });
   await tab.click('#undo'); await row('hollow').waitFor();
   assert.deepEqual(await tab.evaluate(() => chrome.storage.local.get(null)), before, 'undo restores the cards');
-  await row('hollow').getByText('Bot', { exact: true }).click(); await row('hollow').waitFor({ state: 'detached' });
+  await row('hollow').getByText('Red card', { exact: true }).click(); await row('hollow').waitFor({ state: 'detached' });
   const all = await tab.evaluate(() => chrome.storage.local.get(null)); assert.equal(all['m:hollow'].post.author.handle, 'hollow');
-  await page.bringToFront(); await page.waitForTimeout(500); assert.equal((await modes())[801], 'closed:you marked this as a bot');
+  await page.bringToFront(); await page.waitForTimeout(500); assert.equal((await modes())[801], 'closed:you gave this account a red card');
   assert.deepEqual(errors, []);
   console.log('PASS: cards');
 } finally { await ctx.close(); }

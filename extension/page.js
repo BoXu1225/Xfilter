@@ -122,7 +122,7 @@
     return b;
   }
   const LISTS = ['bots', 'never', 'always'];
-  // The user's own bot mark. Imported marks don't count: those can be overruled with one click.
+  // The user's own red card. Imported ones don't count: those can be overruled with one click.
   const ownBot = rec => {
     const h = rules.listed(state.bots, rec.author, state);
     return h && !state.imported.has(h) ? h : null;
@@ -173,7 +173,7 @@
   const mark = (rec, ctx, why) => move(rec, 'bots', detail(rec, ctx, why));
   const unmark = rec => move(rec, null);
   function choose(list, rec, ctx, why) {
-    if (!ownBot(rec)) move(rec, list, detail(rec, ctx, why)); // your own bot mark is only removed with Unmark
+    if (!ownBot(rec)) move(rec, list, detail(rec, ctx, why)); // your own red card is only removed by taking it back
   }
 
   // A card is for one post. Clicking the same card again takes it back.
@@ -186,13 +186,13 @@
     scan();
   }
 
-  // A robot icon at the end of X's own reply/repost/like row, matching its size and colour.
-  const ROBOT = 'M12 2.5v3M7 5.5h10a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-7a3 3 0 0 1 3-3zM1.5 10.5v3M22.5 10.5v3M9 10v2M15 10v2M9 15.2h6M8 21.5h8';
+  // Three card icons at the end of X's own reply/repost/like row, matching its size and colour.
   const CARD = 'M7.5 3h9a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z';
   const CARDS = {
     yellow: { d: CARD + 'M12 8v5M12 16v.1', title: 'Yellow card: collapse this post, and count it against the account' },
     green: { d: CARD + 'M9 12.2l2.2 2.2 4-4.4', title: 'Green card: good post' },
   };
+  const RED = CARD + 'M9.6 9.6l4.8 4.8M14.4 9.6l-4.8 4.8';
   function addIcon(a, className, title, d, on, fn) {
     const row = a.querySelector('[data-testid="reply"]')?.closest('[role="group"]');
     if (!row) return;
@@ -231,7 +231,7 @@
         const so_far = sum ? ` (this account: ${sum.yellow} yellow, ${sum.green} green)` : '';
         addIcon(a, 'xfilter-card xfilter-' + c, (card === c ? 'Take back this card' : title) + so_far, d, card === c, () => giveCard(c, rec, ctx, why));
       }
-      addIcon(a, 'xfilter-act', marked ? 'Remove bot mark' : 'Mark as bot', ROBOT, marked, () => marked ? unmark(rec) : mark(rec, ctx, why));
+      addIcon(a, 'xfilter-act', marked ? 'Take back this red card' : 'Red card: collapse everything from this account', RED, marked, () => marked ? unmark(rec) : mark(rec, ctx, why));
     }
     if (mode === 'none') return;
     const bar = document.createElement('div');
@@ -239,8 +239,8 @@
     const text = document.createElement('span');
     text.textContent = `@${rec.author.handle} · ${why}`;
     bar.append(text);
-    if (marked) bar.append(button('Unmark bot', () => unmark(rec)));
-    else bar.append(button('Mark bot', () => mark(rec, ctx, why)), why === rules.YELLOW
+    if (marked) bar.append(button('Take back red card', () => unmark(rec)));
+    else bar.append(button('Red card', () => mark(rec, ctx, why)), why === rules.YELLOW
       ? button('Take back card', () => giveCard('yellow', rec, ctx, why))
       : rules.listed(state.always, rec.author, state)
         ? button('Unhide account', () => choose('never', rec, ctx, why))

@@ -60,8 +60,8 @@ globalThis.XfilterRules = (() => {
   // state: { given, cards, ids:Map(name->id), names:Map(id->name), imported:Set, bots:Set, never:Set, always:Set, answerers:Set, stories:[{id, handle, followers, print}] }
   function judge(rec, kind, state) {
     const a = rec.author, h = a.handle.toLowerCase();
-    const bot = listed(state.bots, a, state);
-    if (bot && !state.imported.has(bot)) return 'you marked this as a bot';
+    const bot = listed(state.bots, a, state); // a red card given by hand, or imported
+    if (bot && !state.imported.has(bot)) return 'you gave this account a red card';
     if (listed(state.always, a, state)) return 'you hid this account';
     if (state.given?.get(rec.id) === 'yellow') return YELLOW; // only this post, whoever wrote it
     if (listed(state.never, a, state)) return null;

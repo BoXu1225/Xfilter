@@ -12,7 +12,7 @@ async function save({ set, remove }) {
 }
 
 // Puts an account in one list ('bots', 'never', 'always') or in none.
-// Bot marks are kept as m:<handle>, details of other choices as d:<handle>.
+// 'bots' are the accounts given a red card by hand. They are kept as m:<handle>, details of other choices as d:<handle>.
 async function move({ list, handle, id, drop, saved }) {
   if (!isHandle(handle) || ![null, 'bots', 'never', 'always'].includes(list)) return;
   const gone = new Set([handle, ...drop.filter(isHandle)]);

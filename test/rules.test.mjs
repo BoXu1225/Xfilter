@@ -19,14 +19,14 @@ assert.equal(R.judge(a, 'post', state([story(a), story(big)])), null, 'first cop
 // Lists follow the permanent id, not the name.
 const who = (handle, id, more) => ({ id: '9', source: 'react', text: 'long enough text with 1 number in it, and more words so that no other rule applies here', author: { handle, id, followers: 50, following: 5, blue: false, i_follow: false, ...more } });
 const listed = more => state([], { bots: new Set(['oldname']), ids: new Map([['oldname', '42']]), names: new Map([['42', 'oldname']]), ...more });
-assert.equal(R.judge(who('oldname', '42'), 'post', listed()), 'you marked this as a bot');
-assert.equal(R.judge(who('NewName', '42'), 'post', listed()), 'you marked this as a bot', 'renamed account still found');
+assert.equal(R.judge(who('oldname', '42'), 'post', listed()), 'you gave this account a red card');
+assert.equal(R.judge(who('NewName', '42'), 'post', listed()), 'you gave this account a red card', 'renamed account still found');
 assert.equal(R.judge(who('oldname', '99'), 'post', listed()), null, 'new owner of an old name is left alone');
-assert.equal(R.judge(who('oldname', null), 'post', listed()), 'you marked this as a bot', 'no id on the page: name is enough');
+assert.equal(R.judge(who('oldname', null), 'post', listed()), 'you gave this account a red card', 'no id on the page: name is enough');
 const imported = listed({ imported: new Set(['oldname']) });
 assert.equal(R.judge(who('oldname', '42'), 'post', imported), 'on a list you imported');
 assert.equal(R.judge(who('oldname', '42', { i_follow: true }), 'post', imported), null, 'an imported list never hides who you follow');
-assert.equal(R.judge(who('oldname', '42', { i_follow: true }), 'post', listed()), 'you marked this as a bot');
+assert.equal(R.judge(who('oldname', '42', { i_follow: true }), 'post', listed()), 'you gave this account a red card');
 assert.equal(R.judge(who('oldname', '42', { i_follow: undefined }), 'post', imported), null, 'not sure if you follow them: leave alone');
 
 // Yellow and green cards.
@@ -49,5 +49,5 @@ assert.equal(R.judge(who('x', '42'), 'post', carded('red')), 'red card: 3 yellow
 assert.equal(R.judge(who('x', '42', { i_follow: true }), 'post', carded('red')), null, 'never hides who you follow');
 assert.equal(R.judge(who('x', '42'), 'post', carded('red', { never: new Set(['x']) })), null, 'your own choice wins');
 assert.equal(R.judge({ ...who('x', '42'), text: 'hi' }, 'post', carded('trusted')), null, 'trusted beats the automatic rules');
-assert.equal(R.judge(who('x', '42'), 'post', carded('trusted', { bots: new Set(['x']) })), 'you marked this as a bot');
+assert.equal(R.judge(who('x', '42'), 'post', carded('trusted', { bots: new Set(['x']) })), 'you gave this account a red card');
 console.log('PASS: rules');

@@ -40,7 +40,7 @@ try {
   const m = await modes();
   assert.match(m[101], /^closed:follows/, 'back under the rules'); assert.equal(m[104], 'none'); assert.equal(m[106], 'none');
   assert.equal(m[107], 'none', 'auto-found account moved to never hide');
-  assert.equal(m[108], 'closed:you hid this account'); assert.equal(m[102], 'closed:you marked this as a bot');
+  assert.equal(m[108], 'closed:you hid this account'); assert.equal(m[102], 'closed:you gave this account a red card');
 
   // Adding to another list moves the account instead of copying it.
   await pop.bringToFront(); await tab('never_hide'); await pop.fill('#handle', 'friend'); await pop.click('#add button'); await wait();

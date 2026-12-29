@@ -64,7 +64,7 @@ try {
   await pop.evaluate(async () => { const all = await chrome.storage.local.get(null); await chrome.storage.local.remove(Object.keys(all).filter(k => k.startsWith('c:'))); });
   await shot('replies.png', '/example/status/9000');
   await page.goto('https://x.com/home'); await page.waitForTimeout(1200);
-  await page.locator('.xfilter-bar').first().hover(); await page.getByText('Mark bot').first().click(); await page.waitForTimeout(300);
+  await page.locator('.xfilter-bar').first().hover(); await page.getByRole('button', { name: 'Red card', exact: true }).first().click(); await page.waitForTimeout(300);
   await pop.bringToFront(); await pop.reload(); await pop.waitForTimeout(300);
   await pop.setViewportSize({ width: 340, height: 700 });
   const ph = await pop.evaluate(() => Math.ceil(document.body.getBoundingClientRect().bottom));
