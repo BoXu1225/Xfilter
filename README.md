@@ -68,7 +68,12 @@ Open the popup and click **Share or import a list**.
 }
 ```
 
-`not_bots` is your Never hide list. Accounts are matched by ID, so a renamed account stays on the list, and someone new who takes the old name isn't affected. An imported list never hides an account you follow, and one click on **Never hide** overrules it.
+- `blocked` is your Bots list, and `not_bots` is your Never hide list.
+- `handle` is the @name, which people can change. `id` is X's permanent number for the account.
+- Accounts are matched by `id`, so a renamed account stays on the list, and someone new who takes the old name isn't affected.
+- `id` is `null` if Xfilter hasn't read it yet, for example when you added the account by name. Those accounts are matched by @name. The number is filled in the next time one of their posts loads in your home feed or on a post page.
+
+An imported list never hides an account you follow, and one click on **Never hide** overrules it.
 
 A shared list names real people, and it will sometimes be wrong. Only list accounts you're confident about, and take someone off if they ask and you agree.
 
