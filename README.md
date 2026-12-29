@@ -4,6 +4,12 @@ A Chrome extension that collapses low-value posts and replies on X to a single l
 
 It doesn't try to prove that something was written by AI. It looks for signs that a post probably isn't worth your time, always shows the reason, and opens the post again with one click.
 
+| Before | After |
+|---|---|
+| <img src="docs/before.png" width="400" alt="A feed with six full posts"> | <img src="docs/after.png" width="400" alt="The same feed with three low-value posts collapsed to one line each"> |
+
+*The real extension on a demo page. All accounts and posts are made up.*
+
 ## What gets collapsed
 
 | Reason shown | Rule |
@@ -31,6 +37,10 @@ Accounts you follow, the Following tab and lists are left alone, unless you mark
 - **Alt+click** a post: always hide its author.
 - **Popup:** switch feed or reply collapsing on and off, pause recording, and export your data.
 
+| Click a line to open it | Replies | Popup |
+|---|---|---|
+| <img src="docs/open.png" width="300" alt="A collapsed post opened, with Mark bot and Never hide on its line"> | <img src="docs/replies.png" width="300" alt="A comment section with two low-value replies collapsed"> | <img src="docs/popup.png" width="180" alt="The popup with switches, counts and export buttons"> |
+
 ## Privacy
 
 The extension records the posts you scroll past on the home feed and on post pages, so the rules can be tested and improved. This stays in Chrome's local storage on your computer. The extension makes no network requests. Direct messages and protected accounts are not recorded. You can pause recording, export or delete the recorded posts from the popup.
@@ -53,3 +63,9 @@ npm test
 ```
 
 The tests load the extension in Chromium against a fake X page and never contact the real site. Set `CHROMIUM_PATH` to use a Chromium you already have.
+
+`node test/screenshots.mjs` remakes the images in `docs`.
+
+## License
+
+[GPL-3.0](LICENSE)

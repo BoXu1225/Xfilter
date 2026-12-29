@@ -11,8 +11,8 @@ article[data-xfilter="open"] > :not(.xfilter-bar) { flex: 0 0 100% !important; m
 .xfilter-bar::after { content: ''; flex: none; width: 6px; height: 6px; margin: 0 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); opacity: .6; }
 .xfilter-bar[aria-expanded="true"]::after { transform: translateY(2px) rotate(-135deg); }
 /* Account actions appear when you point at the line. */
-.xfilter-bar button { flex: none; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; padding: 4px 0; opacity: 0; }
-.xfilter-bar:hover button, .xfilter-bar button:focus-visible { opacity: 1; }
+.xfilter-bar button { flex: none; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; padding: 4px 0; display: none; }
+.xfilter-bar:hover button, .xfilter-bar:focus-within button { display: block; }
 .xfilter-bar button:hover { color: #1d9bf0; text-decoration: underline; }
 
 /* Robot icon in X's action row. */

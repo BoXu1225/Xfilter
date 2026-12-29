@@ -14,6 +14,7 @@ async function push(withStories) {
     const since = new Date(Date.now() - MEMORY_DAYS * 864e5).toISOString();
     msg.stories = Object.entries(all)
       .filter(([k, r]) => k.startsWith('r:home:foryou:') && !r.collapsed && !r.ad && r.seen_at > since)
+      .sort(([, a], [, b]) => a.seen_at.localeCompare(b.seen_at) || a.order - b.order)
       .map(([, r]) => ({ id: r.id, text: r.text, author: { handle: r.author.handle, followers: r.author.followers } }));
   }
   window.postMessage(msg, location.origin);

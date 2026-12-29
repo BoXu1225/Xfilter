@@ -1,1 +1,1 @@
-{"name":"xfilter","private":true,"type":"module","scripts":{"test":"node --test test/*.test.mjs"},"devDependencies":{"playwright":"^1.66.1"}}
+{"name":"xfilter","private":true,"type":"module","scripts":{"test":"node --test test/*.test.mjs"},"devDependencies":{"playwright":"^1.66.1"},"license":"GPL-3.0-only"}

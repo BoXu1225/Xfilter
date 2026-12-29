@@ -48,7 +48,10 @@ globalThis.XfilterRules = (() => {
     if (kind === 'reply') return length(rec.text) < 30 ? 'short reply' : null;
     if (length(rec.text) < 80 && !/\d/.test(plain(rec.text))) return 'short, no specifics';
     const print = fingerprint(rec.text);
-    const same = state.stories.find(s => s.id !== rec.id && s.handle !== h && similarity(s.print, print) >= 0.5 &&
+    // Stories are in the order they were seen. Only an earlier one counts, so two copies can't hide each other.
+    const self = state.stories.findIndex(s => s.id === rec.id);
+    const earlier = self < 0 ? state.stories : state.stories.slice(0, self);
+    const same = earlier.find(s => s.handle !== h && similarity(s.print, print) >= 0.5 &&
       s.followers * 10 > a.followers); // a source 10x bigger may repeat a story
     return same ? `same story as @${same.handle}` : null;
   }
