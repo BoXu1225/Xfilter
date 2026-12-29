@@ -6,6 +6,7 @@ const LISTS = {
   bot: { tab: 'Bots', key: 'bots', act: 'Bot', done: 'marked as bots', hint: 'Marked with the robot icon. Always collapsed.' },
   hidden: { tab: 'Hidden', key: 'always', act: 'Hide', done: 'hidden', hint: 'Hidden with Alt+click. Always collapsed, never shared.' },
   never_hide: { tab: 'Never hide', key: 'never', act: 'Never hide', done: 'moved to Never hide', hint: 'Always shown, whatever the rules say.' },
+  cards: { tab: 'Cards', hint: 'A yellow card collapses one post. 3 yellows make a red card: the whole account is collapsed. 3 greens: never hidden.' },
   replies_to_everyone: { tab: 'Auto', hint: 'Found automatically: they reply to almost everyone. Collapsed until you decide otherwise.' },
 };
 const PAGE = 100;
@@ -26,6 +27,12 @@ async function ask(what, details) {
 
 function describe(a) {
   const who = a.sample?.author, bits = [];
+  if (a.cards) {
+    const { yellow, green, seen, standing } = a.cards;
+    bits.push(`🟨 ${yellow} 🟩 ${green} in ${n(seen)} post${seen === 1 ? '' : 's'}`);
+    if (standing === 'red') bits.push(who?.i_follow ? 'red card, but you follow them, so still shown' : 'red card');
+    if (standing === 'trusted') bits.push('trusted: never hidden');
+  }
   if (who?.followers != null) {
     bits.push(`follows ${n(who.following)} / followed by ${n(who.followers)}`);
     const days = (Date.now() - new Date(who.joined)) / 864e5;
@@ -73,8 +80,8 @@ function render() {
     return b;
   }));
   $('hint').textContent = LISTS[current].hint;
-  $('from').hidden = current === 'replies_to_everyone' || current === 'hidden';
-  $('add').hidden = current === 'replies_to_everyone';
+  $('from').hidden = ['replies_to_everyone', 'hidden', 'cards'].includes(current);
+  $('add').hidden = !LISTS[current].key;
   $('empty').hidden = shown.length > 0;
   $('empty').textContent = words.length || from ? 'No accounts match.' : 'No accounts here yet.';
   $('list').replaceChildren(...shown.slice(0, limit).map(line));
@@ -83,6 +90,7 @@ function render() {
 
 function targets() {
   const out = Object.entries(LISTS).filter(([label, l]) => l.key && label !== current).map(([label, l]) => [label, l.act]);
+  if (current === 'cards') return [...out, [null, 'Clear cards']];
   return current === 'replies_to_everyone' ? out : [...out, [null, 'Remove']];
 }
 const actionButtons = handles => targets().map(([label, text]) => el('button', { textContent: text, onclick: () => move(handles(), label) }));
@@ -136,9 +144,10 @@ async function move(handles, label) {
   if (busy) return;
   busy = true;
   try {
-    undoData = await ask('moveMany', { list: label && LISTS[label].key, handles });
+    const clearCards = !label && current === 'cards';
+    undoData = await ask('moveMany', { list: label && LISTS[label].key, handles, clearCards });
     const what = handles.length === 1 ? '@' + handles[0] : `${n(handles.length)} accounts`;
-    toast(`${what} ${label ? LISTS[label].done.replace(/bots$/, handles.length === 1 ? 'a bot' : 'bots') : 'removed'}`, true);
+    toast(`${what} ${label ? LISTS[label].done.replace(/bots$/, handles.length === 1 ? 'a bot' : 'bots') : clearCards ? 'cleared of cards' : 'removed'}`, true);
     for (const h of handles) selected.delete(h);
     await load();
   } catch { toast('Something went wrong. Nothing was changed.'); } finally { busy = false; }
@@ -192,7 +201,7 @@ new IntersectionObserver(es => {
 // Follow changes made on X, without jumping around while you read.
 let timer;
 chrome.storage.onChanged.addListener(c => {
-  if (busy || !Object.keys(c).some(k => /^[md]:|^(never|always|answerers)$/.test(k))) return;
+  if (busy || !Object.keys(c).some(k => /^[mdc]:|^(never|always|answerers)$/.test(k))) return;
   clearTimeout(timer);
   timer = setTimeout(load, 300);
 });

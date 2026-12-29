@@ -1,6 +1,7 @@
 // Decides whether a post or reply gets collapsed. Pure functions: no page access, so they can be tested alone.
 // Thresholds come from 477 labelled posts and 371 replies recorded on 2026-12-29.
 globalThis.XfilterRules = (() => {
+  const YELLOW = 'you gave this a yellow card';
   const plain = t => (t || '').replace(/https?:\/\/\S+/g, '').replace(/^(\s*@\w+)+/, '').trim();
   const length = t => [...plain(t)].length;
 
@@ -47,14 +48,26 @@ globalThis.XfilterRules = (() => {
     return known && id && known !== id ? null : h;
   }
 
+  // What the user's yellow and green cards add up to for this account, or undefined.
+  function cardsOf(author, state) {
+    const c = state.cards?.get(author.id) || state.cards?.get('@' + author.handle.toLowerCase());
+    return c && !(c.id && author.id && c.id !== author.id) ? c : undefined;
+  }
+
   // Returns a short reason to collapse, or null to leave alone.
-  // state: { ids:Map(name->id), names:Map(id->name), imported:Set, bots:Set, never:Set, always:Set, answerers:Set, stories:[{id, handle, followers, print}] }
+  // cards: Map(id or '@name' -> { yellow, green, seen, standing })
+  // given: Map(post id -> 'yellow' or 'green')
+  // state: { given, cards, ids:Map(name->id), names:Map(id->name), imported:Set, bots:Set, never:Set, always:Set, answerers:Set, stories:[{id, handle, followers, print}] }
   function judge(rec, kind, state) {
     const a = rec.author, h = a.handle.toLowerCase();
     const bot = listed(state.bots, a, state);
     if (bot && !state.imported.has(bot)) return 'you marked this as a bot';
     if (listed(state.always, a, state)) return 'you hid this account';
+    if (state.given?.get(rec.id) === 'yellow') return YELLOW; // only this post, whoever wrote it
     if (listed(state.never, a, state)) return null;
+    const cards = cardsOf(a, state);
+    if (cards?.standing === 'trusted') return null;
+    if (cards?.standing === 'red' && a.i_follow === false) return `red card: ${cards.yellow} yellow in ${cards.seen} posts`;
     if (bot && a.i_follow === false) return 'on a list you imported'; // someone else's list never hides who you follow
     if (rec.source !== 'react' || rec.ad) return null;
     if (a.i_follow) return null;
@@ -71,5 +84,5 @@ globalThis.XfilterRules = (() => {
     return same ? `same story as @${same.handle}` : null;
   }
 
-  return { plain, followBack, fingerprint, similarity, answersEveryone, listed, judge };
+  return { plain, followBack, fingerprint, similarity, answersEveryone, listed, cardsOf, judge, YELLOW };
 })();

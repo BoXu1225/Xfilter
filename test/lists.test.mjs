@@ -1,5 +1,6 @@
 // Sharing and importing account lists, without a browser.
 import assert from 'node:assert/strict';
+import '../extension/cards.js';
 import '../extension/lists.js';
 const L = globalThis.XfilterLists;
 

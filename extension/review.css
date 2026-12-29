@@ -1,7 +1,7 @@
 main.wide { max-width: 860px; }
 nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 #bar { position: sticky; top: 0; z-index: 2; background: Canvas; padding: 10px 0; border-bottom: 1px solid var(--line); }
-#tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+#tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 #tabs button { padding: 6px 4px; }
 #tabs button[aria-selected="true"] { border-color: var(--blue); color: var(--blue); font-weight: 600; }
 .line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; min-height: 32px; }

@@ -168,14 +168,19 @@ globalThis.XfilterLists = (() => {
       recorded.get(h).push(r);
     }
     const mine = accounts(all, () => null), out = [];
+    const cards = new Map(XfilterCards.tally(all).map(a => [a.handle, a]));
     const add = (handle, label, detail) => out.push({
       handle, label, marked_at: null, context: null, rule_at_mark: null, post: null, ...detail,
+      cards: summary(cards.get(handle)),
       recorded: (recorded.get(handle) || []).sort((a, b) => a.seen_at.localeCompare(b.seen_at)),
     });
     for (const { handle, label } of mine.values()) add(handle, label, own(all, (label === 'bot' ? 'm:' : 'd:') + handle));
     for (const [h, at] of Object.entries(all.answerers || {})) if (!mine.has(h)) add(h, 'replies_to_everyone', { marked_at: at });
+    const listed = new Set(out.map(a => a.handle));
+    for (const [h, { last: { card, ...detail } }] of cards) if (!listed.has(h)) add(h, 'cards', detail);
     return out;
   }
+  const summary = c => c ? { yellow: c.yellow, green: c.green, seen: c.seen, standing: c.standing } : null;
 
   return { buildFile, parse, compare, apply, labelled };
 })();

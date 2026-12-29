@@ -15,8 +15,17 @@ article[data-xfilter="open"] > :not(.xfilter-bar) { flex: 0 0 100% !important; m
 .xfilter-bar:hover button, .xfilter-bar:focus-within button { display: block; }
 .xfilter-bar button:hover { color: #1d9bf0; text-decoration: underline; }
 
-/* Robot icon in X's action row. */
-.xfilter-act { flex: none; align-self: center; width: var(--xf-size, 19px); height: var(--xf-size, 19px); margin: 0 0 0 12px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--xf-grey, #71767b); cursor: pointer; }
-.xfilter-act svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* Card and robot icons in X's action row. */
+.xfilter-act, .xfilter-card { flex: none; align-self: center; width: var(--xf-size, 19px); height: var(--xf-size, 19px); margin: 0 0 0 12px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--xf-grey, #71767b); cursor: pointer; }
+.xfilter-act svg, .xfilter-card svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .xfilter-act:hover, .xfilter-act.xfilter-on { color: #f4212e; }
 .xfilter-act:hover { background: #f4212e1a; box-shadow: 0 0 0 7px #f4212e1a; }
+.xfilter-card:hover { background: #71767b1a; box-shadow: 0 0 0 7px #71767b1a; }
+.xfilter-yellow:hover { color: #d9a400; }
+.xfilter-green:hover { color: #00a36c; }
+/* A given card is filled in, with its sign in a contrasting colour. */
+.xfilter-card.xfilter-on { color: #3d2f00; }
+.xfilter-yellow.xfilter-on svg { fill: #ffd400; }
+.xfilter-green.xfilter-on { color: #fff; }
+.xfilter-green.xfilter-on svg { fill: #00a36c; }
+.xfilter-card.xfilter-on svg { transform: scale(1.2); }

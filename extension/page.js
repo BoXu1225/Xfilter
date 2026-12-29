@@ -4,7 +4,7 @@
   let order = 0;
   const rules = globalThis.XfilterRules;
   let settings = null; // sent by store.js; nothing is collapsed until it arrives
-  const state = { ids: new Map(), names: new Map(), imported: new Set(), bots: new Set(), never: new Set(), always: new Set(), answerers: new Set(), stories: [] };
+  const state = { given: new Map(), cards: new Map(), ids: new Map(), names: new Map(), imported: new Set(), bots: new Set(), never: new Set(), always: new Set(), answerers: new Set(), stories: [] };
   const verdicts = new Map(); // context:id -> { why, handle, id }, so a post doesn't change while you read
   const opened = new Set();
   const threads = new Map(); // thread id -> { root, replies: Map }
@@ -164,31 +164,51 @@
     for (const [k, v] of verdicts) if (hs.has(v.handle) || is.has(v.id)) verdicts.delete(k);
   }
 
+  function forgetPosts(ids) {
+    for (const k of verdicts.keys()) if (ids.includes(k.slice(k.lastIndexOf(':') + 1))) verdicts.delete(k);
+  }
+
   // The post and the rule that applied are saved with each choice, to show which rules get it wrong.
-  const detail = (rec, ctx, why) => ({ marked_at: new Date().toISOString(), context: ctx, rule_at_mark: why || null, post: rec });
+  const detail = (rec, ctx, why) => ({ marked_at: new Date().toISOString(), context: ctx, rule_at_mark: why || null, post: rec.author.protected ? { ...rec, text: '' } : rec });
   const mark = (rec, ctx, why) => move(rec, 'bots', detail(rec, ctx, why));
   const unmark = rec => move(rec, null);
   function choose(list, rec, ctx, why) {
     if (!ownBot(rec)) move(rec, list, detail(rec, ctx, why)); // your own bot mark is only removed with Unmark
   }
 
+  // A card is for one post. Clicking the same card again takes it back.
+  function giveCard(card, rec, ctx, why) {
+    const now = state.given.get(rec.id) === card ? null : card;
+    if (now) state.given.set(rec.id, now); else state.given.delete(rec.id);
+    opened.delete(ctx + ':' + rec.id); // a yellow card closes the post again
+    forgetPosts([rec.id]);
+    send({ card: { card: now, saved: detail(rec, ctx, why) } }); // store.js answers with the new totals
+    scan();
+  }
+
   // A robot icon at the end of X's own reply/repost/like row, matching its size and colour.
   const ROBOT = 'M12 2.5v3M7 5.5h10a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-7a3 3 0 0 1 3-3zM1.5 10.5v3M22.5 10.5v3M9 10v2M15 10v2M9 15.2h6M8 21.5h8';
-  function addIcon(a, marked, fn) {
+  const CARD = 'M7.5 3h9a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z';
+  const CARDS = {
+    yellow: { d: CARD + 'M12 8v5M12 16v.1', title: 'Yellow card: collapse this post, and count it against the account' },
+    green: { d: CARD + 'M9 12.2l2.2 2.2 4-4.4', title: 'Green card: good post' },
+  };
+  function addIcon(a, className, title, d, on, fn) {
     const row = a.querySelector('[data-testid="reply"]')?.closest('[role="group"]');
     if (!row) return;
     const b = button('', fn);
-    b.className = 'xfilter-act' + (marked ? ' xfilter-on' : '');
-    b.title = marked ? 'Remove bot mark' : 'Mark as bot';
+    b.className = className + (on ? ' xfilter-on' : '');
+    b.title = title;
+    b.setAttribute('aria-pressed', String(on));
     b.setAttribute('aria-label', b.title);
     const NS = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(NS, 'svg'), path = document.createElementNS(NS, 'path');
     svg.setAttribute('viewBox', '0 0 24 24');
-    path.setAttribute('d', ROBOT);
+    path.setAttribute('d', d);
     svg.append(path);
     b.append(svg);
     const native = row.querySelector('svg');
-    if (native && !marked) b.style.setProperty('--xf-grey', getComputedStyle(native).color);
+    if (native && !on) b.style.setProperty('--xf-grey', getComputedStyle(native).color);
     const size = native?.getBoundingClientRect().width;
     if (size > 10) b.style.setProperty('--xf-size', size + 'px'); // larger on an opened post
     row.append(b);
@@ -197,15 +217,22 @@
   function paint(a, rec, why, key, ctx) {
     const marked = !!rec && !!ownBot(rec);
     const mode = !why ? 'none' : opened.has(key) ? 'open' : 'closed';
-    const sign = [key, mode, why, marked].join('|');
+    const card = rec && state.given.get(rec.id), sum = rec && rules.cardsOf(rec.author, state);
+    const sign = [key, mode, why, marked, card, sum?.yellow, sum?.green].join('|');
     const painted = !rec || (mode === 'none' || a.querySelector(':scope > .xfilter-bar'))
       && (mode === 'closed' || a.querySelector('.xfilter-act'));
     if (a.dataset.xfilterSign === sign && painted) return;
     a.dataset.xfilterSign = sign;
     a.dataset.xfilter = mode;
-    a.querySelectorAll(':scope > .xfilter-bar, .xfilter-act').forEach(x => x.remove());
+    a.querySelectorAll(':scope > .xfilter-bar, .xfilter-act, .xfilter-card').forEach(x => x.remove());
     if (!rec) return;
-    if (mode !== 'closed') addIcon(a, marked, () => marked ? unmark(rec) : mark(rec, ctx, why));
+    if (mode !== 'closed') {
+      if (!rec.ad) for (const [c, { d, title }] of Object.entries(CARDS)) {
+        const so_far = sum ? ` (this account: ${sum.yellow} yellow, ${sum.green} green)` : '';
+        addIcon(a, 'xfilter-card xfilter-' + c, (card === c ? 'Take back this card' : title) + so_far, d, card === c, () => giveCard(c, rec, ctx, why));
+      }
+      addIcon(a, 'xfilter-act', marked ? 'Remove bot mark' : 'Mark as bot', ROBOT, marked, () => marked ? unmark(rec) : mark(rec, ctx, why));
+    }
     if (mode === 'none') return;
     const bar = document.createElement('div');
     bar.className = 'xfilter-bar';
@@ -213,9 +240,11 @@
     text.textContent = `@${rec.author.handle} · ${why}`;
     bar.append(text);
     if (marked) bar.append(button('Unmark bot', () => unmark(rec)));
-    else bar.append(button('Mark bot', () => mark(rec, ctx, why)), rules.listed(state.always, rec.author, state)
-      ? button('Unhide account', () => choose('never', rec, ctx, why))
-      : button('Never hide', () => choose('never', rec, ctx, why)));
+    else bar.append(button('Mark bot', () => mark(rec, ctx, why)), why === rules.YELLOW
+      ? button('Take back card', () => giveCard('yellow', rec, ctx, why))
+      : rules.listed(state.always, rec.author, state)
+        ? button('Unhide account', () => choose('never', rec, ctx, why))
+        : button('Never hide', () => choose('never', rec, ctx, why)));
     // The whole line opens and closes the post, by click or keyboard.
     const toggle = e => {
       e.preventDefault(); e.stopPropagation();
@@ -275,6 +304,16 @@
     const changed = LISTS.flatMap(l => [
       ...[...state[l]].filter(h => !lists[l].has(h)), ...[...lists[l]].filter(h => !state[l].has(h)),
     ]);
+    // Accounts whose cards now add up to something else are judged again.
+    const before = state.cards;
+    state.cards = new Map(d.cards.flatMap(c => [...(c.id ? [[c.id, c]] : []), ['@' + c.handle, c]]));
+    for (const k of new Set([...before.keys(), ...state.cards.keys()])) {
+      const was = before.get(k), is = state.cards.get(k);
+      if (was?.standing !== is?.standing) changed.push((is || was).handle, ...((is || was).id ? [(is || was).id] : []));
+    }
+    const old = state.given;
+    state.given = new Map(d.given);
+    forgetPosts([...new Set([...old.keys(), ...state.given.keys()])].filter(id => old.get(id) !== state.given.get(id)));
     const oldIds = changed.map(h => state.ids.get(h));
     settings = d.settings;
     Object.assign(state, lists);
@@ -283,7 +322,7 @@
     state.names = new Map(d.ids.map(([h, id]) => [id, h]));
     for (const h of d.answerers) state.answerers.add(h);
     for (const r of d.stories || []) addStory(r);
-    forget(changed, ...oldIds, ...changed.map(h => state.ids.get(h)));
+    forget(changed, ...changed, ...oldIds, ...changed.map(h => state.ids.get(h)));
     scan();
   });
 

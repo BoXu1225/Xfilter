@@ -13,6 +13,8 @@ async function push(withStories) {
   msg.imported = marks.filter(([, m]) => m.context === 'import').map(([k]) => k.slice(2));
   const ids = new Map(Object.entries(all.ids || {}));
   msg.ids = [...msg.bots, ...msg.never, ...msg.always].filter(h => ids.has(h)).map(h => [h, ids.get(h)]);
+  msg.cards = XfilterCards.tally(all).map(({ handle, id, yellow, green, seen, standing }) => ({ handle, id, yellow, green, seen, standing }));
+  msg.given = Object.entries(all).filter(([k]) => k.startsWith('c:')).map(([k, c]) => [k.slice(2), c.card]);
   if (withStories) {
     const since = new Date(Date.now() - MEMORY_DAYS * 864e5).toISOString();
     msg.stories = Object.entries(all)
@@ -27,7 +29,7 @@ let queue = Promise.resolve();
 async function handle(d) {
   if (d.hello) return push(true);
   // Changes to the account lists go through background.js, which does them one at a time.
-  for (const what of ['move', 'learn', 'answerer']) if (d[what]) return chrome.runtime.sendMessage({ do: what, with: d[what] });
+  for (const what of ['move', 'learn', 'answerer', 'card']) if (d[what]) return chrome.runtime.sendMessage({ do: what, with: d[what] });
   if (Array.isArray(d.batch)) {
     if ((await chrome.storage.local.get('paused')).paused) return;
     const items = {};
@@ -40,6 +42,6 @@ window.addEventListener('message', e => {
   queue = queue.then(() => handle(e.data)).catch(() => {});
 });
 chrome.storage.onChanged.addListener(c => {
-  if (c.settings || c.never || c.always || c.answerers || Object.keys(c).some(k => k.startsWith('m:'))) push(false);
+  if (c.settings || c.never || c.always || c.answerers || Object.keys(c).some(k => /^[mc]:/.test(k))) push(false);
 });
 push(true); // in case page.js started first

@@ -1,6 +1,6 @@
 const $ = id => document.getElementById(id);
 const store = chrome.storage.local;
-const LISTS = { bot: 'Bots', hidden: 'Hidden', never_hide: 'Never hide', replies_to_everyone: 'Auto' };
+const LISTS = { bot: 'Bots', hidden: 'Hidden', never_hide: 'Never hide', cards: 'Cards', replies_to_everyone: 'Auto' };
 const openTab = url => chrome.tabs.create({ url });
 
 const records = all => Object.entries(all).filter(([k]) => k.startsWith('r:')).map(([, v]) => v);

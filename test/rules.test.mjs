@@ -1,5 +1,6 @@
 // The rules alone, without a browser.
 import assert from 'node:assert/strict';
+import '../extension/cards.js';
 import '../extension/rules.js';
 const R = globalThis.XfilterRules;
 const post = (id, handle, text, followers = 500) => ({ id, source: 'react', text, author: { handle, followers, following: 10, blue: true } });
@@ -27,4 +28,26 @@ assert.equal(R.judge(who('oldname', '42'), 'post', imported), 'on a list you imp
 assert.equal(R.judge(who('oldname', '42', { i_follow: true }), 'post', imported), null, 'an imported list never hides who you follow');
 assert.equal(R.judge(who('oldname', '42', { i_follow: true }), 'post', listed()), 'you marked this as a bot');
 assert.equal(R.judge(who('oldname', '42', { i_follow: undefined }), 'post', imported), null, 'not sure if you follow them: leave alone');
+
+// Yellow and green cards.
+const y = more => state([], { given: new Map([['9', 'yellow']]), ...more });
+assert.equal(R.judge(who('x', '42', { i_follow: true }), 'post', y({ never: new Set(['x']) })), R.YELLOW, 'a yellow collapses that post, whoever wrote it');
+assert.equal(R.judge({ ...who('x', '42'), id: '10' }, 'post', y()), null, 'and no other post');
+const C = globalThis.XfilterCards, now = Date.parse('2026-12-29T12:00:00Z');
+const st = (yellow, green, seen) => C.standing({ yellow, green, seen });
+assert.deepEqual([st(2, 0, 2), st(3, 0, 4), st(3, 1, 5), st(5, 1, 6), st(3, 0, 10), st(0, 2, 2), st(0, 3, 50), st(1, 3, 4), st(1, 4, 5)],
+  [null, 'red', null, 'red', null, null, 'trusted', null, 'trusted']);
+const given = (id, card, days, author) => ['c:' + id, { card, marked_at: new Date(now - days * 864e5).toISOString(), post: { id, author: { handle: 'Foo', id: '7', ...author } } }];
+const rec = (id, more, author) => [`r:home:foryou:${id}`, { id, seen_at: new Date(now - 864e5).toISOString(), collapsed: null, author: { handle: 'Foo', id: '7', ...author }, ...more }];
+const t = entries => C.tally(Object.fromEntries(entries), now);
+let [foo] = t([given('1', 'yellow', 1), given('2', 'yellow', 2), given('3', 'yellow', 3, { handle: 'OldFoo' }), rec('1'), rec('4'), rec('5', {}, { id: undefined }), rec('6', { collapsed: 'x' }), rec('8', {}, { id: '99' })]);
+assert.deepEqual([foo.handle, foo.yellow, foo.seen, foo.standing], ['foo', 3, 5, 'red'], 'renames count together; collapsed posts and other people do not count');
+[foo] = t([given('1', 'yellow', 61), given('2', 'yellow', 2), given('3', 'yellow', 3)]); assert.equal(foo.standing, null, 'old yellows run out');
+[foo] = t([given('1', 'green', 300), given('2', 'green', 200), given('3', 'green', 3)]); assert.equal(foo.standing, 'trusted', 'greens do not');
+const carded = (standing, more) => state([], { cards: new Map([['42', { id: '42', yellow: 3, green: 0, seen: 4, standing }]]), ...more });
+assert.equal(R.judge(who('x', '42'), 'post', carded('red')), 'red card: 3 yellow in 4 posts');
+assert.equal(R.judge(who('x', '42', { i_follow: true }), 'post', carded('red')), null, 'never hides who you follow');
+assert.equal(R.judge(who('x', '42'), 'post', carded('red', { never: new Set(['x']) })), null, 'your own choice wins');
+assert.equal(R.judge({ ...who('x', '42'), text: 'hi' }, 'post', carded('trusted')), null, 'trusted beats the automatic rules');
+assert.equal(R.judge(who('x', '42'), 'post', carded('trusted', { bots: new Set(['x']) })), 'you marked this as a bot');
 console.log('PASS: rules');

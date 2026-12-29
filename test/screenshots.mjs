@@ -57,6 +57,11 @@ try {
   await pop.uncheck('#feed'); await page.bringToFront(); await shot('before.png', '/home');
   await pop.bringToFront(); await pop.check('#feed'); await page.bringToFront(); await shot('after.png', '/home');
   await page.locator('.xfilter-bar').first().click(); await page.waitForTimeout(200); await shot('open.png');
+  // Cards: a yellow on the opened post, a green on the first one.
+  await page.locator('article[data-xfilter=open] .xfilter-yellow').click();
+  await page.locator('article').first().locator('.xfilter-green').click();
+  await page.waitForTimeout(400); await page.locator('.xfilter-bar').first().hover(); await shot('cards.png');
+  await pop.evaluate(async () => { const all = await chrome.storage.local.get(null); await chrome.storage.local.remove(Object.keys(all).filter(k => k.startsWith('c:'))); });
   await shot('replies.png', '/example/status/9000');
   await page.goto('https://x.com/home'); await page.waitForTimeout(1200);
   await page.locator('.xfilter-bar').first().hover(); await page.getByText('Mark bot').first().click(); await page.waitForTimeout(300);
@@ -115,4 +120,17 @@ await pop.setViewportSize({ width: 340, height: ph }); await pop.waitForTimeout(
   await tab.goto(`chrome-extension://${id}/review.html`); await tab.waitForSelector('#list li');
   await tab.locator('#list input').nth(1).click(); await tab.locator('#list input').nth(3).click({ modifiers: ['Shift'] }); await tab.mouse.move(5, 5);
   await tab.screenshot({ path: join(out, 'review.png') });
+  // The Cards list: a red card, a trusted account and two still undecided.
+  await tab.evaluate(async texts => {
+    const give = [['example_hustle_talk', 'yyy', [1, 5, 3]], ['example_mira_codes', 'ggg', ['Spent the weekend finding a 300 ms delay in our checkout page. It was a font loading twice.']],
+      ['example_viral_posts', 'yy', [4]], ['example_daily_wise', 'yg', [5]]];
+    let n = 0;
+    await chrome.storage.local.clear();
+    await chrome.storage.local.set(Object.fromEntries(give.flatMap(([handle, cards, t], i) => [...cards].map((c, j) => ['c:' + ++n, {
+      card: c === 'y' ? 'yellow' : 'green', marked_at: `2026-12-${28 - i}T1${j}:00:00.000Z`, context: 'home:foryou', rule_at_mark: null,
+      post: { id: String(n), text: texts[t[0]] || t[0], author: { id: String(900 + i), handle, name: handle, bio: '', followers: 6815 + i * 2100, following: 420 + i * 90, posts: 9000 + i * 4000, joined: '2025-06-01T00:00:00.000Z' } } }]))));
+  }, texts);
+  await tab.goto('about:blank'); await tab.goto(`chrome-extension://${id}/review.html#cards`); await tab.waitForSelector('#list li');
+  const bottom = await tab.evaluate(() => Math.ceil(document.getElementById('list').getBoundingClientRect().bottom));
+  await tab.screenshot({ path: join(out, 'cards-list.png'), clip: { x: 0, y: 0, width: 900, height: bottom + 16 } });
 } finally { await ctx.close(); }

@@ -16,6 +16,7 @@ It doesn't try to prove that something was written by AI. It looks for signs tha
 |---|---|
 | follows N / followed by N | Verified, 1,000+ followers, and following 0.7 to 1.4 times as many accounts as follow it |
 | replies to almost everyone | The poster answered 80%+ of at least 5 commenters in a thread you opened |
+| red card: N yellow in M posts | You gave the account enough yellow cards (see below) |
 | short, no specifics | Feed post under 80 characters with no numbers |
 | short reply | Reply under 30 characters |
 | same story as @account | Closely matches a post you saw in the last 14 days, unless the new source is 10x bigger |
@@ -33,15 +34,38 @@ Accounts you follow, the Following tab and lists are left alone, unless you mark
 
 - **Click a grey line** to open or close the post.
 - **Robot icon** under a post: mark the account as a bot. Everything from it is collapsed.
+- **Yellow and green cards** under a post: see below.
 - **Never hide** (point at a grey line): always show that account, whatever the rules say.
 - **Alt+click** a post: always hide its author, without calling it a bot.
 - **Popup:** switch feed or reply collapsing on and off, see how many accounts are in each list, pause recording, and export your data.
 
 An account is in one list at a time, and your own choices beat the automatic rules. Nothing is blocked or reported on X.
 
+## Yellow and green cards
+
+For when you don't want to call an account a bot, but the post wasted your time, or was good.
+
+- **Yellow card:** collapses this one post, and counts against the account.
+- **Green card:** a good post. Counts in the account's favour.
+
+<img src="docs/cards.png" width="460" alt="A feed with a green card on the first post, and the second post collapsed by a yellow card">
+
+*The first post has a green card. The second was collapsed by a yellow card, with Take back card on its line.*
+
+They add up:
+
+- **Red card:** after 3 yellows, everything from the account is collapsed. Each green cancels two yellows, and at least a third of the posts you saw from it must be yellow, so someone who posts a lot isn't hidden for a few bad ones. Yellows run out after 60 days.
+- **Trusted:** with 3 more greens than yellows, the account is never hidden by the rules or an imported list.
+
+To take back a card, click it again, or point at the grey line and click **Take back card**. A red card never collapses accounts you follow, and your own Bots, Hidden and Never hide choices come first. Cards are your taste, so they are never in a shared list. These numbers are a first guess.
+
+The **Cards** list shows where each account stands:
+
+<img src="docs/cards-list.png" width="700" alt="The Cards list: one account with a red card, one trusted, and two still undecided">
+
 ## Review accounts
 
-Click **Review accounts** in the popup, or any of the four counts, to open the full list.
+Click **Review accounts** in the popup, or any of the counts, to open the full list.
 
 <img src="docs/review.png" width="700" alt="The review page: twelve marked accounts with their posts, three of them selected">
 
@@ -100,7 +124,7 @@ A shared list names real people, and it will sometimes be wrong. Only list accou
 
 ## Privacy
 
-The extension records the posts you scroll past on the home feed and on post pages, so the rules can be tested and improved. It also saves the permanent account IDs of accounts on your lists. All of this stays in Chrome's local storage on your computer. The extension makes no network requests. Direct messages and protected accounts are not recorded. You can pause recording, export or delete the recorded posts from the popup.
+The extension records the posts you scroll past on the home feed and on post pages, so the rules can be tested and improved. It also saves the cards you give, and the permanent account IDs of accounts on your lists. All of this stays in Chrome's local storage on your computer. The extension makes no network requests. Direct messages and protected accounts are not recorded. You can pause recording, export or delete the recorded posts from the popup.
 
 Exports of recorded posts and **Export for analysis** contain other people's posts and your viewing history, so keep them to yourself.
 

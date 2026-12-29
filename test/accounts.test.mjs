@@ -16,7 +16,7 @@ try {
   const pop = await review('bot');
   const counts = () => pop.evaluate(() => Object.fromEntries([...document.querySelectorAll('#tabs button')].map(b => [b.dataset.label, Number(b.querySelector('b').textContent.replace(',', ''))])));
   const tab = l => pop.click(`[data-label=${l}]`), wait = () => pop.waitForTimeout(250);
-  assert.deepEqual(await counts(), { bot: 1, hidden: 1, never_hide: 1, replies_to_everyone: 1 });
+  assert.deepEqual(await counts(), { bot: 1, hidden: 1, never_hide: 1, cards: 0, replies_to_everyone: 1 });
 
   const [dl] = await Promise.all([pop.waitForEvent('download'), pop.click('#exportAccounts')]);
   const rows = Object.fromEntries(readFileSync(await dl.path(), 'utf8').trim().split('\n').map(l => JSON.parse(l)).map(r => [r.handle, r]));
@@ -31,7 +31,7 @@ try {
   await tab('hidden'); await act('Remove');
   await tab('bot'); await act('Remove');
   await tab('replies_to_everyone'); await act('Never hide');
-  assert.deepEqual(await counts(), { bot: 0, hidden: 0, never_hide: 1, replies_to_everyone: 0 });
+  assert.deepEqual(await counts(), { bot: 0, hidden: 0, never_hide: 1, cards: 0, replies_to_everyone: 0 });
   await tab('hidden'); await pop.fill('#handle', 'https://x.com/Unread'); await pop.click('#add button'); await wait();
   await pop.fill('#handle', 'not a name!'); await pop.click('#add button'); await wait();
   assert.equal((await counts()).hidden, 1, 'bad names rejected');
@@ -44,7 +44,7 @@ try {
 
   // Adding to another list moves the account instead of copying it.
   await pop.bringToFront(); await tab('never_hide'); await pop.fill('#handle', 'friend'); await pop.click('#add button'); await wait();
-  assert.deepEqual(await counts(), { bot: 0, hidden: 1, never_hide: 2, replies_to_everyone: 0 });
+  assert.deepEqual(await counts(), { bot: 0, hidden: 1, never_hide: 2, cards: 0, replies_to_everyone: 0 });
   assert.deepEqual(errors, []);
   console.log('PASS: accounts');
 } finally { await ctx.close(); }

@@ -1,6 +1,6 @@
 // The only place that changes the account lists. X tabs, the popup and the import page all ask it,
 // and it handles one change at a time, so two changes can't overwrite each other or stop halfway.
-importScripts('lists.js');
+importScripts('cards.js', 'lists.js');
 const store = chrome.storage.local;
 const isId = id => typeof id === 'string' && /^\d{1,20}$/.test(id);
 const isHandle = h => typeof h === 'string' && /^\w{1,20}$/.test(h);
@@ -25,15 +25,17 @@ async function move({ list, handle, id, drop, saved }) {
   await save({ set, remove: [...gone].flatMap(h => ['m:' + h, 'd:' + h]).filter(k => !(k in set)) });
 }
 
-// Moves many accounts to one list, or out of all of them. Keeps the post and rule behind each earlier choice.
-async function moveMany({ list, handles }) {
+// Moves many accounts to one list, or out of all of them; clearCards also takes back their cards. Keeps the post and rule behind each earlier choice.
+async function moveMany({ list, handles, clearCards = false }) {
   if (![null, 'bots', 'never', 'always'].includes(list)) return;
   const all = await store.get(null), gone = new Set(handles.filter(isHandle)), now = new Date().toISOString();
   const { never = [], always = [], ids = {} } = all;
   const set = { never: never.filter(h => !gone.has(h)), always: always.filter(h => !gone.has(h)) }, remove = [];
   if (!list) set.ids = Object.fromEntries(Object.entries(ids).filter(([h]) => !gone.has(h)));
+  const cards = new Map(XfilterCards.tally(all).map(a => [a.handle, a]));
   for (const h of gone) {
-    const old = all['m:' + h] || all['d:' + h];
+    const old = all['m:' + h] || all['d:' + h] || cards.get(h)?.last;
+    if (clearCards) remove.push(...cards.get(h)?.keys || []);
     const saved = { marked_at: now, context: 'review', rule_at_mark: old?.rule_at_mark ?? null, post: old?.post ?? null };
     if (list === 'bots') set['m:' + h] = { handle: h, ...saved };
     if (list === 'never' || list === 'always') { set[list].push(h); set['d:' + h] = saved; }
@@ -56,6 +58,14 @@ async function answerer(handle) {
   if (!isHandle(handle)) return;
   const { answerers = {} } = await store.get('answerers');
   await store.set({ answerers: { ...answerers, [handle]: new Date().toISOString() } });
+}
+
+// A yellow or green card for one post, or null to take it back.
+async function card({ card, saved }) {
+  const id = saved?.post?.id;
+  if (!isId(id) || !isHandle(saved.post.author?.handle)) return;
+  if (card === null) return store.remove('c:' + id);
+  if (card === 'yellow' || card === 'green') await store.set({ ['c:' + id]: { ...saved, card } });
 }
 
 // What a change touched, to notice later changes. `ids` is left out: it grows by itself while X is open.
@@ -97,7 +107,7 @@ async function undo({ change, after }) {
   return { undone: true };
 }
 
-const fromAnywhere = { move, learn, answerer };
+const fromAnywhere = { move, learn, answerer, card };
 const fromOwnPages = { ...fromAnywhere, importList, moveMany, undo };
 let queue = Promise.resolve();
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {

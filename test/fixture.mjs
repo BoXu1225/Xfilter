@@ -20,6 +20,10 @@ if (p==='/home' && location.search==='?filter') {
   add('103','short',{text:'so true',h:80}); add('104','small',{text:story,h:80}); add('105','copycat',{text:'BREAKING '+story});
   add('106','bignews',{text:story,user:{followers_count:900000}}); add('107','busy',{text:'Specific numbers 1 2 3 '+'different words entirely here '.repeat(4)}); add('108','unread',{noReact:true});
 }
+else if (location.search==='?cards') {
+  for (let i=1;i<=4;i++) add('80'+i,'hollow'); for (let i=1;i<=3;i++) add('81'+i,'gem'); add('814','gem',{text:'so true'});
+  for (let i=1;i<=4;i++) add('82'+i,'friend',{user:{following:true}});
+}
 else if (p==='/busy/status/700') { add('600','old',{conv:'600',text:'hm'}); add('700','busy',{conv:'600',to:'600',text:'x'});
   for (let i=1;i<=5;i++) { add('70'+i,'fan'+i,{conv:'600',to:'700',text:'nice'}); add('71'+i,'busy',{conv:'600',to:'70'+i,text:'thanks'}); }
   add('799','thoughtful',{conv:'600',to:'700',text:'A reply that explains its reasoning at some length, with detail.'}); }
