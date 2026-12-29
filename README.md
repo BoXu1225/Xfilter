@@ -53,10 +53,27 @@ Each account shows the post you marked and its stats. You can search, sort, show
 
 Open the popup and click **Share or import a list**.
 
-- **Share:** click **Download list** and send the file to anyone. It holds account names and X's permanent account IDs, and nothing about what you saw. Accounts you hid with Alt+click are left out, because that's taste, not a claim that they're bots.
-- **Import:** drop someone's file anywhere on the page. If it disagrees with your own list, keep yours, use the file's, or decide one by one. You can undo an import.
+### Share yours
 
-<img src="docs/import.png" width="460" alt="The share and import page after dropping a file that disagrees on one account">
+Click **Download list** and send the file to anyone. It holds account names and X's permanent account IDs, and nothing about what you saw. Accounts you hid with Alt+click are left out, because that's taste, not a claim that they're bots.
+
+<img src="docs/share-1-download.png" width="460" alt="The share section: 6 blocked, 2 not bots, and a Download list button">
+
+### Import someone else's
+
+**1. Drop their file anywhere on the page**, or click **Choose file**. You see what it would add before anything changes. If it disagrees with your list, keep yours, use the file's, or decide one by one.
+
+<img src="docs/share-2-import.png" width="460" alt="After dropping a file: 49 accounts to add, 3 set differently, with buttons Keep mine, Use the file's, Decide one by one and Cancel">
+
+**2. If you chose to decide one by one**, pick a side for each account, then click **Import**. Yours is selected to start with.
+
+<img src="docs/share-3-decide.png" width="460" alt="Three accounts, each with a choice between my setting and the file's">
+
+**3. Changed your mind?** Click **Undo** before you leave the page.
+
+<img src="docs/share-4-done.png" width="460" alt="The result: 49 accounts added, 1 changed to match the file, and an Undo button">
+
+### The file
 
 ```json
 {

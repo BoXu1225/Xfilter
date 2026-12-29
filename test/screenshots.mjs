@@ -67,13 +67,39 @@ await pop.setViewportSize({ width: 340, height: ph }); await pop.waitForTimeout(
   await pop.screenshot({ path: join(out, 'popup.png') });
   const tab = await ctx.newPage(); await tab.setViewportSize({ width: 620, height: 800 });
   await tab.goto(`chrome-extension://${id}/lists.html`);
+  // Sharing and importing, step by step, with made-up lists.
   const entry = (handle, n) => ({ id: String(n), handle });
-  const file = { format: 'xfilter-list', version: 1, exported: '2026-12-29',
-    blocked: Array.from({ length: 48 }, (_, i) => entry('example_farm_no_' + i, 100 + i)), not_bots: [entry('example_growth_daily', null), entry('example_city_desk_news', 7)] };
-  await tab.setInputFiles('#file', { name: 'friends-list.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file).replace('"null"', 'null')) });
+  await tab.evaluate(async () => {
+    await chrome.storage.local.clear();
+    const bots = ['example_growth', 'example_hustle', 'example_ai_news', 'example_prompts', 'example_wisdom', 'example_viral'], fine = ['example_mira', 'example_lena'];
+    const note = { marked_at: '2026-12-20T10:00:00.000Z', context: 'home:foryou', rule_at_mark: null, post: null };
+    await chrome.storage.local.set({ never: fine, ids: Object.fromEntries([...bots, ...fine].map((h, i) => [h, String(500 + i)])),
+      ...Object.fromEntries(bots.map(h => ['m:' + h, { handle: h, ...note }])), ...Object.fromEntries(fine.map(h => ['d:' + h, note])) });
+  });
+  await tab.reload();
+  await tab.waitForFunction(() => document.getElementById('counts').textContent);
+  // From the top of one element to the bottom of another, with a small margin.
+  const step = async (name, from, to) => {
+    await tab.evaluate(() => { document.activeElement?.blur(); scrollTo(0, 0); });
+    await tab.mouse.move(2, 2);
+    const [top, bottom] = await tab.evaluate(([a, b]) => [document.querySelector(a).getBoundingClientRect().top, document.querySelector(b).getBoundingClientRect().bottom], [from, to]);
+    const y = Math.max(0, Math.floor(top - 16));
+    await tab.screenshot({ path: join(out, name), clip: { x: 30, y, width: 560, height: Math.ceil(bottom + 16 - y) } });
+  };
+  await tab.setViewportSize({ width: 620, height: 1000 });
+  await step('share-1-download.png', 'nav', 'section');
+  const file = { format: 'xfilter-list', version: 1, exported: '2026-12-29', blocked: [entry('example_mira', 506), ...Array.from({ length: 48 }, (_, i) => entry('example_farm_' + i, 1000 + i))],
+    not_bots: [entry('example_wisdom', 504), entry('example_viral', 505), entry('example_city_news', 2000)] };
+  await tab.setInputFiles('#file', { name: 'friends-list.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) });
   await tab.locator('#useFile').waitFor();
-  const th = await tab.evaluate(() => Math.ceil(document.querySelector('#summary').getBoundingClientRect().bottom + 20));
-  await tab.screenshot({ path: join(out, 'import.png'), clip: { x: 0, y: 0, width: 620, height: Math.min(th, 800) } });
+  await step('share-2-import.png', 'section:nth-of-type(2) h2', '#summary');
+  await tab.click('#decide');
+  await tab.locator('#conflicts').waitFor();
+  await tab.locator('#conflicts li').first().locator('label').nth(1).click();
+  await step('share-3-decide.png', '#summary', '#summary');
+  await tab.click('#import');
+  await tab.locator('#undo').waitFor();
+  await step('share-4-done.png', '#summary', '#summary');
   // A longer made-up list for the review page.
   const texts = ['🤯 This changes EVERYTHING. 7 AI tools that feel illegal to know. Bookmark this before it disappears!', 'Charging habits are not about batteries. They are about discipline. Great insight!',
     '🚨 BREAKING: a new model just dropped and nobody is talking about it. Here is why it matters 👇', 'Nobody tells you this, but the real skill in 2027 is asking better questions.',
