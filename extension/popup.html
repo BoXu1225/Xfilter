@@ -1,0 +1,29 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  body { width: 250px; margin: 14px; font: 14px system-ui; color-scheme: light dark; }
+  h1 { font-size: 15px; margin: 0 0 10px; }
+  p { margin: 6px 0; }
+  .row { display: flex; justify-content: space-between; }
+  button { width: 100%; margin-top: 8px; padding: 7px; font: inherit; }
+  small { opacity: .7; }
+</style>
+<h1>Xfilter</h1>
+<label class="row"><span>Collapse feed posts</span><input type="checkbox" id="feed"></label>
+<label class="row"><span>Collapse replies</span><input type="checkbox" id="repl"></label>
+<p class="row"><span>Collapsed today</span><b id="hidden">0</b></p>
+<p><small>Alt+click a post to always hide its author.</small></p>
+<hr>
+<p class="row"><span>Marked as bots</span><b id="bots">0</b></p>
+<button id="exportBots">Export marked bots</button>
+<hr>
+<p><small>Recorded for testing</small></p>
+<p class="row"><span>Feed posts</span><b><span id="posts">0</span></b></p>
+<p class="row"><span>Comment sections</span><b><span id="threads">0</span></b></p>
+<p class="row"><span>Replies</span><b id="replies">0</b></p>
+<p id="warn" hidden>X's page data isn't readable, so nothing can be collapsed.</p>
+<button id="export">Export all recorded posts</button>
+<button id="pause">Pause recording</button>
+<button id="clear">Delete recorded posts</button>
+<p><small>Stored on this computer only.</small></p>
+<script src="popup.js"></script>

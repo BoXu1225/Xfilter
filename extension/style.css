@@ -1,0 +1,22 @@
+/* X lays each post out as a flex row, so the bar takes a full line of its own above the post. */
+article[data-xfilter] { position: relative; }
+article[data-xfilter="closed"] > :not(.xfilter-bar) { display: none !important; }
+article[data-xfilter="open"] { flex-wrap: wrap !important; }
+article[data-xfilter="open"] > :not(.xfilter-bar) { flex: 0 0 100% !important; max-width: 100%; }
+
+.xfilter-bar { flex: 0 0 calc(100% + 32px); margin: 0 -16px; box-sizing: border-box; display: flex; gap: 14px; align-items: center; height: 30px; padding: 0 16px 0 64px; font: 13px system-ui, sans-serif; color: #71767b; cursor: pointer; user-select: none; }
+.xfilter-bar:hover { background: #71767b14; }
+.xfilter-bar:focus-visible { outline: 2px solid #1d9bf0; outline-offset: -2px; }
+.xfilter-bar span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .75; }
+.xfilter-bar::after { content: ''; flex: none; width: 6px; height: 6px; margin: 0 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); opacity: .6; }
+.xfilter-bar[aria-expanded="true"]::after { transform: translateY(2px) rotate(-135deg); }
+/* Account actions appear when you point at the line. */
+.xfilter-bar button { flex: none; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; padding: 4px 0; opacity: 0; }
+.xfilter-bar:hover button, .xfilter-bar button:focus-visible { opacity: 1; }
+.xfilter-bar button:hover { color: #1d9bf0; text-decoration: underline; }
+
+/* Robot icon in X's action row. */
+.xfilter-act { flex: none; align-self: center; width: var(--xf-size, 19px); height: var(--xf-size, 19px); margin: 0 0 0 12px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--xf-grey, #71767b); cursor: pointer; }
+.xfilter-act svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.xfilter-act:hover, .xfilter-act.xfilter-on { color: #f4212e; }
+.xfilter-act:hover { background: #f4212e1a; box-shadow: 0 0 0 7px #f4212e1a; }

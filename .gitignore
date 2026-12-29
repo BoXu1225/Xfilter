@@ -1,0 +1,4 @@
+node_modules/
+*.jsonl
+data/
+.DS_Store

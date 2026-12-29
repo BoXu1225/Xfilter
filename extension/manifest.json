@@ -1,0 +1,39 @@
+{
+  "manifest_version": 3,
+  "name": "Xfilter",
+  "version": "0.4.1",
+  "description": "Collapses low-value X posts and replies to one line. Everything stays on this computer.",
+  "minimum_chrome_version": "111",
+  "permissions": [
+    "storage",
+    "unlimitedStorage"
+  ],
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://x.com/*"
+      ],
+      "js": [
+        "store.js"
+      ],
+      "run_at": "document_start",
+      "css": [
+        "style.css"
+      ]
+    },
+    {
+      "matches": [
+        "https://x.com/*"
+      ],
+      "js": [
+        "rules.js",
+        "page.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    }
+  ]
+}

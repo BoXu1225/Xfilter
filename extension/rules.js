@@ -1,0 +1,57 @@
+// Decides whether a post or reply gets collapsed. Pure functions: no page access, so they can be tested alone.
+// Thresholds come from 477 labelled posts and 371 replies recorded on 2026-12-29.
+globalThis.XfilterRules = (() => {
+  const plain = t => (t || '').replace(/https?:\/\/\S+/g, '').replace(/^(\s*@\w+)+/, '').trim();
+  const length = t => [...plain(t)].length;
+
+  // Verified, 1,000+ followers, and following about as many accounts as follow back.
+  function followBack(a) {
+    if (!a.blue || !(a.followers >= 1000)) return false;
+    const ratio = a.following / a.followers;
+    return ratio >= 0.7 && ratio <= 1.4;
+  }
+
+  // Chinese character pairs plus longer words and numbers, used to spot the same story reworded.
+  function fingerprint(text) {
+    const t = plain(text).toLowerCase();
+    const out = new Set((t.match(/[a-z0-9.$%]+/g) || []).filter(w => w.length > 3 || /^\d+$/.test(w)));
+    const han = t.match(/[\u4e00-\u9fff]/g) || [];
+    for (let i = 1; i < han.length; i++) out.add(han[i - 1] + han[i]);
+    return out;
+  }
+  function similarity(a, b) {
+    const [s, l] = a.size < b.size ? [a, b] : [b, a];
+    if (s.size < 8) return 0;
+    let n = 0;
+    for (const x of s) if (l.has(x)) n++;
+    return n / s.size;
+  }
+
+  // Share of commenters the poster answered. Needs 5+ commenters to count.
+  function answersEveryone(posterHandle, rootId, replies) {
+    const answered = new Set(replies.filter(r => r.author.handle === posterHandle).map(r => r.reply_to_id));
+    const top = replies.filter(r => r.author.handle !== posterHandle && r.reply_to_id === rootId);
+    return top.length >= 5 && top.filter(r => answered.has(r.id)).length / top.length >= 0.8;
+  }
+
+  // Returns a short reason to collapse, or null to leave alone.
+  // state: { bots:Set, never:Set, always:Set, answerers:Set, stories:[{id, handle, followers, print}] }
+  function judge(rec, kind, state) {
+    const a = rec.author, h = a.handle.toLowerCase();
+    if (state.bots.has(h)) return 'you marked this as a bot';
+    if (rec.source !== 'react' || rec.ad) return null;
+    if (state.never.has(h)) return null;
+    if (state.always.has(h)) return 'you hid this account';
+    if (a.i_follow) return null;
+    if (followBack(a)) return `follows ${a.following.toLocaleString('en')} / followed by ${a.followers.toLocaleString('en')}`;
+    if (state.answerers.has(h)) return 'replies to almost everyone';
+    if (kind === 'reply') return length(rec.text) < 30 ? 'short reply' : null;
+    if (length(rec.text) < 80 && !/\d/.test(plain(rec.text))) return 'short, no specifics';
+    const print = fingerprint(rec.text);
+    const same = state.stories.find(s => s.id !== rec.id && s.handle !== h && similarity(s.print, print) >= 0.5 &&
+      s.followers * 10 > a.followers); // a source 10x bigger may repeat a story
+    return same ? `same story as @${same.handle}` : null;
+  }
+
+  return { plain, followBack, fingerprint, similarity, answersEveryone, judge };
+})();
